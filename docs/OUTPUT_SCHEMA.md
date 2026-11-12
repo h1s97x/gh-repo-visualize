@@ -78,6 +78,26 @@ pinned by `internal/visualize/schema_test.go` and `internal/cmd/m1_test.go`.
 | `passed` | boolean | |
 | `violations` | array | `{hash, message, reason}` |
 
+## `--graph --graph-format json`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `schema_version` | string | `"1"` |
+| `nodes` | array | Commits in the selected window |
+| `nodes[].hash` / `short_hash` / `message` | string | |
+| `nodes[].column` | integer | Lane assigned by the DAG layout |
+| `edges` | array | Parent/merge links |
+| `edges[].from` / `to` | string | Commit hashes |
+| `edges[].type` | string | `parent` or `merge` |
+| `edges[].column` | integer | Lane of the target commit |
+
+Edges may reference parent hashes outside the selected window (e.g. with
+`--limit` or `--baseline`); use a wider window to include them as nodes.
+
+`--graph --graph-format dot` produces a Graphviz `digraph` document with quoted
+labels, and `--graph --graph-format ascii` produces a simplified lane view.
+These are graph-data outputs, not additional `-f` display formats.
+
 ## CSV
 
 - `visualize -f csv`: header `Hash,ShortHash,Author,Email,Date,Message,Parents`;

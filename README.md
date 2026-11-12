@@ -106,6 +106,17 @@ gh repo-visualize stats --color
 gh repo-visualize --no-color stats
 ```
 
+### Commit Graph (DAG)
+
+```bash
+# Lane-based ASCII DAG; merges are marked
+gh repo-visualize --refs main --graph
+
+# Graphviz or machine-readable graph data
+gh repo-visualize --graph --graph-format dot --output graph.dot
+gh repo-visualize --graph --graph-format json --output graph.json
+```
+
 ### Show Branches
 
 ```bash
@@ -132,6 +143,8 @@ gh repo-visualize branch -f json
 | `--until` | | Show commits until this date | (none) |
 | `--format` | `-f` | Output format: `ascii`, `compact`, `json`, `csv`, `markdown`, `html` | `ascii` |
 | `--check` | | Validate Conventional Commits (exit 7 on violations) | `false` |
+| `--graph` | | Render the commit DAG instead of a flat list | `false` |
+| `--graph-format` | | Graph output: `ascii`, `dot`, `json` | `ascii` |
 | `--output` | `-o` | Write output to a file | stdout |
 
 ### `gh repo-visualize stats`
@@ -224,6 +237,9 @@ Fields may be added within a major version, but never removed or renamed.
 `current_branch` and `branches`. CSV output is RFC 4180 compliant (a single
 `section,key,value` table for `stats`), and HTML is auto-escaped. The full
 contract lives in [docs/OUTPUT_SCHEMA.md](docs/OUTPUT_SCHEMA.md).
+
+`--graph --graph-format json` emits a separate graph-data document
+(`schema_version`, `nodes`, `edges`); see [docs/OUTPUT_SCHEMA.md](docs/OUTPUT_SCHEMA.md).
 
 ## CI Integration
 

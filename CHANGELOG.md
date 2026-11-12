@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/OUTPUT_SCHEMA.md` (schema v1 contract) and `examples/ci-report.yml`
 - Streaming `git log` parsing (`scanCommits` / `streamGit`), avoiding a full in-memory copy of command output
 - Benchmarks for log parsing and real-repository reads (`go test -bench . ./internal/git`)
+- `--graph` / `--graph-format ascii|dot|json`: lane-based commit DAG, Graphviz DOT output and schema v1 graph-data JSON documents
 
 ### Fixed
 - `--branch` and `--limit` are no longer ignored when used together
@@ -44,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Single-day averages, same-name authors with different e-mails and `First`/`Latest` dates are now correct
 - Renderer output no longer has a stray trailing blank line
 - Unknown `--format` values are rejected instead of silently falling back to ASCII
+- ASCII tables now close every row with a right border and align header columns with data; commit messages use the available width, and long branch/upstream names are truncated
 
 ### Changed
 - Default range is now "all refs except `refs/notes/*`"; use `--refs` for an explicit list
