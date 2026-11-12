@@ -5,37 +5,26 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/h1s97x/gh-repo-visualize/internal/flags"
 	"github.com/h1s97x/gh-repo-visualize/internal/git"
 	"github.com/h1s97x/gh-repo-visualize/internal/visualize"
 )
 
 // Branch handles the branch command
 func Branch(c *cli.Context) error {
-	// Get flags
 	limit := c.Int("limit")
-	format := c.String("format")
-	enableColor := c.Bool("color")
-	disableColor := c.Bool("no-color")
-
-	// Determine color setting
-	colorEnabled := false
-	if disableColor {
-		colorEnabled = false
-	} else if enableColor {
-		colorEnabled = true
-	} else {
-		colorEnabled = isTTY()
+	if err := validateLimit(limit); err != nil {
+		return err
 	}
 
-	// Create git client
-	client := git.NewClient("")
+	format := c.String("format")
+	colorEnabled := flags.ColorEnabled()
 
-	// Check if we're in a git repo
+	client := git.NewClient("")
 	if !client.IsGitRepo() {
 		return fmt.Errorf("not a git repository. Please run this command from within a git repository")
 	}
 
-	// Get branch graph
 	graph, err := client.GetBranchGraph(limit)
 	if err != nil {
 		return fmt.Errorf("failed to get branch graph: %w", err)
@@ -46,7 +35,6 @@ func Branch(c *cli.Context) error {
 		return nil
 	}
 
-	// Render output
 	renderer := visualize.NewBranchGraphRenderer(visualize.RenderOptions{
 		Format: format,
 		Width:  80,

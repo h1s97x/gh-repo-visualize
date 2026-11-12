@@ -5,46 +5,35 @@ import (
 
 	"github.com/urfave/cli/v2"
 
+	"github.com/h1s97x/gh-repo-visualize/internal/flags"
 	"github.com/h1s97x/gh-repo-visualize/internal/git"
 	"github.com/h1s97x/gh-repo-visualize/internal/visualize"
 )
 
 // Visualize handles the visualize command
 func Visualize(c *cli.Context) error {
-	// Get flags
 	limit := c.Int("limit")
+	if err := validateLimit(limit); err != nil {
+		return err
+	}
+
 	branch := c.String("branch")
+	refs := parseRefs(c.String("refs"))
 	author := c.String("author")
 	since := c.String("since")
 	until := c.String("until")
 	format := c.String("format")
-	enableColor := c.Bool("color")
-	disableColor := c.Bool("no-color")
+	colorEnabled := flags.ColorEnabled()
 
-	// Determine color setting
-	// Priority: --no-color > --color > auto-detect TTY
-	colorEnabled := false
-	if disableColor {
-		colorEnabled = false
-	} else if enableColor {
-		colorEnabled = true
-	} else {
-		// Auto-detect: enable colors if stdout is a TTY
-		colorEnabled = isTTY()
-	}
-
-	// Create git client
 	client := git.NewClient("")
-	
-	// Check if we're in a git repo
 	if !client.IsGitRepo() {
 		return fmt.Errorf("not a git repository. Please run this command from within a git repository")
 	}
 
-	// Get commits
 	opts := &git.LogOptions{
 		Limit:  limit,
 		Branch: branch,
+		Refs:   refs,
 		Author: author,
 		Since:  since,
 		Until:  until,
@@ -60,7 +49,6 @@ func Visualize(c *cli.Context) error {
 		return nil
 	}
 
-	// Render output
 	renderer := visualize.NewGraphRenderer(visualize.RenderOptions{
 		Format: format,
 		Width:  80,

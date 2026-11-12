@@ -4,10 +4,10 @@ import "strings"
 
 // Graph represents the commit graph structure
 type Graph struct {
-	Commits    []*Commit          `json:"commits"`
-	Branches   map[string][]*Commit `json:"branches"`
-	Edges      []*Edge            `json:"edges"`
-	Columns    []string           `json:"columns"` // branch names for columns
+	Commits  []*Commit            `json:"commits"`
+	Branches map[string][]*Commit `json:"branches"`
+	Edges    []*Edge              `json:"edges"`
+	Columns  []string             `json:"columns"` // branch names for columns
 }
 
 // Edge represents a connection between commits
@@ -20,14 +20,14 @@ type Edge struct {
 
 // GraphRow represents a single row in the graph visualization
 type GraphRow struct {
-	Hash      string `json:"hash"`
-	ShortHash string `json:"short_hash"`
-	Author    string `json:"author"`
-	Date      string `json:"date"`
-	Message   string `json:"message"`
-	Line      string `json:"line"` // ASCII art line
+	Hash      string   `json:"hash"`
+	ShortHash string   `json:"short_hash"`
+	Author    string   `json:"author"`
+	Date      string   `json:"date"`
+	Message   string   `json:"message"`
+	Line      string   `json:"line"` // ASCII art line
 	Branches  []string `json:"branches,omitempty"`
-	IsMerge   bool   `json:"is_merge"`
+	IsMerge   bool     `json:"is_merge"`
 }
 
 // NewGraph creates a new graph
@@ -60,7 +60,7 @@ func TruncateMessage(msg string, maxLen int) string {
 	// Remove newlines
 	msg = strings.ReplaceAll(msg, "\n", " ")
 	msg = strings.TrimSpace(msg)
-	
+
 	if len(msg) <= maxLen {
 		return msg
 	}

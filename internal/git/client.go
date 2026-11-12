@@ -31,7 +31,6 @@ func (c *Client) IsGitRepo() bool {
 	if _, err := os.Stat(gitDir); err == nil {
 		return true
 	}
-	// Check if we're in a git repo using git command
 	cmd := exec.Command("git", "rev-parse", "--is-inside-work-tree")
 	cmd.Dir = c.repoPath
 	output, err := cmd.Output()
@@ -45,16 +44,15 @@ func (c *Client) IsGitRepo() bool {
 func (c *Client) runGit(args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = c.repoPath
-	
+
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	
-	err := cmd.Run()
-	if err != nil {
+
+	if err := cmd.Run(); err != nil {
 		return "", errors.GitError(strings.Join(args, " "), stderr.String(), err)
 	}
-	
+
 	return stdout.String(), nil
 }
 
@@ -73,7 +71,7 @@ func (c *Client) GetBranches() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	branches := []string{}
 	for _, b := range strings.Split(output, "\n") {
 		b = strings.TrimSpace(b)
@@ -84,51 +82,70 @@ func (c *Client) GetBranches() ([]string, error) {
 	return branches, nil
 }
 
-// GetCommits retrieves commits with optional filters
+// GetCommits retrieves commits with optional filters.
+//
+// By default all refs are searched, except Git notes refs which are metadata
+// rather than project commits. Pass Branch or Refs to restrict the range.
 func (c *Client) GetCommits(opts *LogOptions) ([]*models.Commit, error) {
 	if !c.IsGitRepo() {
 		return nil, errors.NotGitRepo(c.repoPath)
 	}
+	if opts == nil {
+		opts = &LogOptions{}
+	}
+	if opts.Limit < 0 {
+		return nil, errors.InvalidInput("limit", fmt.Sprintf("%d", opts.Limit))
+	}
 
-	args := []string{"log", "--pretty=format:%H|%h|%an|%ae|%at|%s|%P", "--all"}
-	
-	// Add limit
-	if opts != nil && opts.Limit > 0 {
-		args = append(args, fmt.Sprintf("-%d", opts.Limit))
+	args := []string{"log", "--pretty=format:" + logFormat}
+	if opts.Limit > 0 {
+		args = append(args, fmt.Sprintf("--max-count=%d", opts.Limit))
 	}
-	
-	// Add branch filter
-	if opts != nil && opts.Branch != "" {
-		// Remove --all and add specific branch
-		args = args[:3] // Keep base args without --all
-		args = append(args, opts.Branch)
+	if opts.Author != "" {
+		args = append(args, "--regexp-ignore-case", "--author="+opts.Author)
 	}
-	
-	// Add author filter (case-insensitive using Git regex)
-	if opts != nil && opts.Author != "" {
-		// Use Git regex to make author search case-insensitive
-		// (?i) prefix makes the pattern case-insensitive
-		args = append(args, "--author="+"(?i)"+opts.Author)
-	}
-	
-	// Add date range filters
-	if opts != nil && opts.Since != "" {
+	if opts.Since != "" {
 		args = append(args, "--since="+opts.Since)
 	}
-	if opts != nil && opts.Until != "" {
+	if opts.Until != "" {
 		args = append(args, "--until="+opts.Until)
 	}
-	
+
+	refs, err := c.resolveRefs(opts)
+	if err != nil {
+		return nil, err
+	}
+	if len(refs) > 0 {
+		args = append(args, refs...)
+	} else {
+		// --exclude applies to the following --all, so keep this order.
+		args = append(args, "--exclude=refs/notes/*", "--all")
+	}
+	args = append(args, "--")
+
 	output, err := c.runGit(args...)
 	if err != nil {
 		return nil, err
 	}
-	
-	if output == "" {
-		return nil, errors.NoCommits(opts.Branch)
+
+	return parseCommits(output)
+}
+
+// resolveRefs validates user-supplied revisions before passing them to git.
+func (c *Client) resolveRefs(opts *LogOptions) ([]string, error) {
+	refs := append([]string(nil), opts.Refs...)
+	if opts.Branch != "" {
+		refs = append(refs, opts.Branch)
 	}
-	
-	return parseCommits(output), nil
+	for _, ref := range refs {
+		if strings.HasPrefix(ref, "-") {
+			return nil, errors.InvalidInput("ref", ref)
+		}
+		if _, err := c.runGit("rev-parse", "--verify", "--quiet", ref+"^{commit}"); err != nil {
+			return nil, errors.InvalidBranch(ref)
+		}
+	}
+	return refs, nil
 }
 
 // GetCommitStats returns statistics about commits
@@ -137,7 +154,7 @@ func (c *Client) GetCommitStats(opts *LogOptions) (*models.Stats, error) {
 	if err != nil {
 		return nil, err
 	}
-	
+
 	stats := models.NewStats()
 	stats.Calculate(commits)
 	return stats, nil

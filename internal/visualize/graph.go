@@ -43,14 +43,14 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 	// Header
 	border := r.colors.Border.Render("╭") + strings.Repeat("─", width-2) + r.colors.Border.Render("╮")
 	sb.WriteString(border + "\n")
-	
+
 	header := fmt.Sprintf("│ %-10s %-8s %-15s %-12s %s",
 		"Commit", "Author", "", "Date", "Message")
 	if r.colors.Enabled {
 		header = r.colors.Header.Render(header)
 	}
 	sb.WriteString(padRight(header, width) + "│\n")
-	
+
 	borderMid := r.colors.Border.Render("├") + strings.Repeat("─", width-2) + r.colors.Border.Render("┤")
 	sb.WriteString(borderMid + "\n")
 
@@ -59,7 +59,7 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 		// Graph line
 		line := r.renderLine(commit)
 		sb.WriteString("│ " + line + "\n")
-		
+
 		// Merge info
 		if len(commit.Parents) > 1 {
 			// Show parent hashes (shortened)
@@ -94,16 +94,16 @@ func (r *GraphRenderer) renderLine(commit *models.Commit) string {
 	if r.colors.Enabled {
 		graph = r.colors.Feat.Render("●")
 	}
-	
+
 	// Format: graph short_hash author date message
 	msg := models.TruncateMessage(commit.Message, 30)
 	msg = r.colors.GetCommitStyle(commit.Message).Render(msg)
-	
+
 	hashStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
 	if r.colors.Enabled {
 		hashStyle = hashStyle.Bold(true)
 	}
-	
+
 	return fmt.Sprintf("%s %s %-15s %s %s",
 		graph,
 		hashStyle.Render(commit.ShortHash),
@@ -120,7 +120,7 @@ func (r *GraphRenderer) RenderCompact(commits []*models.Commit) string {
 	}
 
 	var sb strings.Builder
-	
+
 	for _, commit := range commits {
 		msg := r.colors.GetCommitStyle(commit.Message).Render(models.TruncateMessage(commit.Message, 40))
 		sb.WriteString(fmt.Sprintf("%s %s %s %s\n",
@@ -130,7 +130,7 @@ func (r *GraphRenderer) RenderCompact(commits []*models.Commit) string {
 			msg,
 		))
 	}
-	
+
 	return sb.String()
 }
 
@@ -138,7 +138,7 @@ func (r *GraphRenderer) RenderCompact(commits []*models.Commit) string {
 func (r *GraphRenderer) RenderJSON(commits []*models.Commit) string {
 	var sb strings.Builder
 	sb.WriteString("[\n")
-	
+
 	for i, commit := range commits {
 		sb.WriteString(fmt.Sprintf(`  {
     "hash": "%s",
@@ -158,7 +158,7 @@ func (r *GraphRenderer) RenderJSON(commits []*models.Commit) string {
 		}
 		sb.WriteString("\n")
 	}
-	
+
 	sb.WriteString("]\n")
 	return sb.String()
 }
@@ -166,10 +166,10 @@ func (r *GraphRenderer) RenderJSON(commits []*models.Commit) string {
 // RenderCSV renders commits as CSV format
 func (r *GraphRenderer) RenderCSV(commits []*models.Commit) string {
 	var sb strings.Builder
-	
+
 	// Header
 	sb.WriteString("Hash,ShortHash,Author,Email,Date,Message,Parents\n")
-	
+
 	for _, commit := range commits {
 		parents := strings.Join(commit.Parents, ";")
 		sb.WriteString(fmt.Sprintf("%s,%s,%s,%s,%s,\"%s\",%s\n",
@@ -182,24 +182,24 @@ func (r *GraphRenderer) RenderCSV(commits []*models.Commit) string {
 			parents,
 		))
 	}
-	
+
 	return sb.String()
 }
 
 // RenderMarkdown renders commits as Markdown table
 func (r *GraphRenderer) RenderMarkdown(commits []*models.Commit) string {
 	var sb strings.Builder
-	
+
 	// Title
 	sb.WriteString("# Commit History\n\n")
-	
+
 	// Summary
 	sb.WriteString(fmt.Sprintf("**Total Commits:** %d\n\n", len(commits)))
-	
+
 	// Table header
 	sb.WriteString("| Commit | Author | Date | Message |\n")
 	sb.WriteString("|--------|--------|------|--------|\n")
-	
+
 	// Table rows
 	for _, commit := range commits {
 		shortMsg := models.TruncateMessage(commit.Message, 50)
@@ -210,14 +210,14 @@ func (r *GraphRenderer) RenderMarkdown(commits []*models.Commit) string {
 			escapeMarkdown(shortMsg),
 		))
 	}
-	
+
 	return sb.String()
 }
 
 // RenderHTML renders commits as HTML table
 func (r *GraphRenderer) RenderHTML(commits []*models.Commit) string {
 	var sb strings.Builder
-	
+
 	sb.WriteString(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -250,7 +250,7 @@ tr:nth-child(even) { background-color: #fafafa; }
 </thead>
 <tbody>
 `)
-	
+
 	for _, commit := range commits {
 		shortMsg := models.TruncateMessage(commit.Message, 60)
 		sb.WriteString(fmt.Sprintf(`<tr>
@@ -267,13 +267,13 @@ tr:nth-child(even) { background-color: #fafafa; }
 			escapeHTML(shortMsg),
 		))
 	}
-	
+
 	sb.WriteString(`</tbody>
 </table>
 </body>
 </html>
 `)
-	
+
 	return sb.String()
 }
 

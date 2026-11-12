@@ -1,15 +1,26 @@
 package cmd
 
 import (
-	"os"
+	"fmt"
+	"strings"
 )
 
-// isTTY checks if stdout is a terminal
-func isTTY() bool {
-	fileInfo, err := os.Stdout.Stat()
-	if err != nil {
-		return false
+// parseRefs splits a comma-separated --refs value into revisions.
+func parseRefs(value string) []string {
+	var refs []string
+	for _, ref := range strings.Split(value, ",") {
+		ref = strings.TrimSpace(ref)
+		if ref != "" {
+			refs = append(refs, ref)
+		}
 	}
-	// Check if it's a character device (terminal)
-	return (fileInfo.Mode() & os.ModeCharDevice) != 0
+	return refs
+}
+
+// validateLimit rejects negative --limit values. Zero means "no limit".
+func validateLimit(limit int) error {
+	if limit < 0 {
+		return fmt.Errorf("invalid --limit %d: must be >= 0", limit)
+	}
+	return nil
 }

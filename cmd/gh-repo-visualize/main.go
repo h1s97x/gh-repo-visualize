@@ -39,7 +39,8 @@ Examples:
 
    # Show stats by author
    gh repo-visualize stats --by-author`,
-		// Global flags for default action
+		// App-level flags for the default action; color flags are shared with
+		// every subcommand through flags.ColorFlags().
 		Flags:  flags.VisualizeFlags(),
 		Action: internal_cmd.Visualize,
 		Commands: []*cli.Command{

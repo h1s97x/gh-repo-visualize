@@ -4,11 +4,11 @@ import "github.com/urfave/cli/v2"
 
 // VisualizeFlags returns flags for the visualize command
 func VisualizeFlags() []cli.Flag {
-	return []cli.Flag{
+	flags := []cli.Flag{
 		&cli.IntFlag{
 			Name:    "limit",
 			Aliases: []string{"n"},
-			Usage:   "Limit the number of commits to display",
+			Usage:   "Limit the number of commits to display (0 = no limit)",
 			Value:   20,
 		},
 		&cli.StringFlag{
@@ -18,20 +18,25 @@ func VisualizeFlags() []cli.Flag {
 			Value:   "",
 		},
 		&cli.StringFlag{
+			Name:  "refs",
+			Usage: "Comma-separated list of refs to include (default: all refs except notes)",
+			Value: "",
+		},
+		&cli.StringFlag{
 			Name:    "author",
 			Aliases: []string{"a"},
-			Usage:   "Show commits by a specific author",
+			Usage:   "Show commits by a specific author (case-insensitive)",
 			Value:   "",
 		},
 		&cli.StringFlag{
-			Name:    "since",
-			Usage:   "Show commits since this date (ISO 8601 or relative like '2 weeks ago')",
-			Value:   "",
+			Name:  "since",
+			Usage: "Show commits since this date (ISO 8601 or relative like '2 weeks ago')",
+			Value: "",
 		},
 		&cli.StringFlag{
-			Name:    "until",
-			Usage:   "Show commits until this date (ISO 8601 or relative like 'yesterday')",
-			Value:   "",
+			Name:  "until",
+			Usage: "Show commits until this date (ISO 8601 or relative like 'yesterday')",
+			Value: "",
 		},
 		&cli.StringFlag{
 			Name:    "format",
@@ -39,15 +44,6 @@ func VisualizeFlags() []cli.Flag {
 			Usage:   "Output format: ascii, compact, json, csv, markdown, html",
 			Value:   "ascii",
 		},
-		&cli.BoolFlag{
-			Name:  "color",
-			Usage: "Force enable color output",
-			Value: false,
-		},
-		&cli.BoolFlag{
-			Name:  "no-color",
-			Usage: "Force disable color output (for pipe redirection)",
-			Value: false,
-		},
 	}
+	return append(flags, ColorFlags()...)
 }

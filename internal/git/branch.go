@@ -23,11 +23,13 @@ func (c *Client) GetBranchGraph(limit int) (*models.BranchGraph, error) {
 		return nil, errors.NotGitRepo(c.repoPath)
 	}
 
-	// Get current branch
 	currentBranch, _ := c.GetCurrentBranch()
 
-	// Get all branches with their info
-	output, err := c.runGit("for-each-ref", "--format=%(refname:short)|%(objectname)|%(upstream:short)|%(creatordate:unix)", "--sort=-creatordate", "refs/heads/", "refs/remotes/")
+	output, err := c.runGit(
+		"for-each-ref",
+		"--format=%(refname)%00%(refname:short)%00%(objectname)%00%(upstream:short)%00%(creatordate:unix)",
+		"--sort=-creatordate", "refs/heads/", "refs/remotes/",
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +39,6 @@ func (c *Client) GetBranchGraph(limit int) (*models.BranchGraph, error) {
 		CurrentBranch: currentBranch,
 	}
 
-	// Track unique branches
 	seenBranches := make(map[string]bool)
 
 	for _, line := range strings.Split(output, "\n") {
@@ -46,36 +47,33 @@ func (c *Client) GetBranchGraph(limit int) (*models.BranchGraph, error) {
 			continue
 		}
 
-		parts := strings.Split(line, "|")
-		if len(parts) < 2 {
+		parts := strings.Split(line, "\x00")
+		if len(parts) < 3 {
 			continue
 		}
 
-		name := parts[0]
-		hash := parts[1]
+		refname := parts[0]
+		name := parts[1]
+		hash := parts[2]
 		upstream := ""
-		if len(parts) > 2 {
-			upstream = parts[2]
+		if len(parts) > 3 {
+			upstream = parts[3]
 		}
 
-		// Skip duplicates
 		if seenBranches[name] {
 			continue
 		}
 		seenBranches[name] = true
 
-		isRemote := strings.HasPrefix(name, "origin/") || strings.Contains(name, "/")
-
 		graph.Branches = append(graph.Branches, &models.Branch{
 			Name:      name,
 			IsCurrent: name == currentBranch,
-			IsRemote:  isRemote,
+			IsRemote:  strings.HasPrefix(refname, "refs/remotes/"),
 			PointsTo:  hash,
-			Upstream: upstream,
+			Upstream:  upstream,
 		})
 	}
 
-	// Limit branches if specified
 	if limit > 0 && len(graph.Branches) > limit {
 		graph.Branches = graph.Branches[:limit]
 	}
@@ -85,20 +83,20 @@ func (c *Client) GetBranchGraph(limit int) (*models.BranchGraph, error) {
 
 // GetBranchCommits gets commits for a specific branch with branch tracking
 func (c *Client) GetBranchCommits(branch string, limit int) ([]*models.Commit, error) {
-	args := []string{"log", "--pretty=format:%H|%h|%an|%ae|%at|%s|%P", branch}
-
-	if limit > 0 {
-		args = append(args, fmt.Sprintf("-%d", limit))
+	if strings.HasPrefix(branch, "-") {
+		return nil, errors.InvalidInput("branch", branch)
 	}
+
+	args := []string{"log", "--pretty=format:" + logFormat}
+	if limit > 0 {
+		args = append(args, fmt.Sprintf("--max-count=%d", limit))
+	}
+	args = append(args, branch, "--")
 
 	output, err := c.runGit(args...)
 	if err != nil {
 		return nil, err
 	}
 
-	if output == "" {
-		return nil, errors.NoCommits(branch)
-	}
-
-	return parseCommits(output), nil
+	return parseCommits(output)
 }

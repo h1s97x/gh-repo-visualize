@@ -4,7 +4,7 @@ import "github.com/urfave/cli/v2"
 
 // StatsFlags returns flags for the stats command
 func StatsFlags() []cli.Flag {
-	return []cli.Flag{
+	flags := []cli.Flag{
 		&cli.BoolFlag{
 			Name:  "by-author",
 			Usage: "Show breakdown by author",
@@ -22,20 +22,25 @@ func StatsFlags() []cli.Flag {
 			Value:   "",
 		},
 		&cli.StringFlag{
+			Name:  "refs",
+			Usage: "Comma-separated list of refs to include (default: all refs except notes)",
+			Value: "",
+		},
+		&cli.StringFlag{
 			Name:    "author",
 			Aliases: []string{"a"},
-			Usage:   "Show stats for a specific author",
+			Usage:   "Show stats for a specific author (case-insensitive)",
 			Value:   "",
 		},
 		&cli.StringFlag{
-			Name:    "since",
-			Usage:   "Show stats since this date (ISO 8601 or relative like '2 weeks ago')",
-			Value:   "",
+			Name:  "since",
+			Usage: "Show stats since this date (ISO 8601 or relative like '2 weeks ago')",
+			Value: "",
 		},
 		&cli.StringFlag{
-			Name:    "until",
-			Usage:   "Show stats until this date (ISO 8601 or relative like 'yesterday')",
-			Value:   "",
+			Name:  "until",
+			Usage: "Show stats until this date (ISO 8601 or relative like 'yesterday')",
+			Value: "",
 		},
 		&cli.StringFlag{
 			Name:    "format",
@@ -44,4 +49,5 @@ func StatsFlags() []cli.Flag {
 			Value:   "ascii",
 		},
 	}
+	return append(flags, ColorFlags()...)
 }
