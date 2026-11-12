@@ -47,6 +47,27 @@ func Visualize(c *cli.Context) error {
 	if c.Bool("check") {
 		return runCheck(c, commits)
 	}
+	if c.Bool("graph") {
+		graphFormat := c.String("graph-format")
+		switch graphFormat {
+		case "ascii", "dot", "json":
+		default:
+			return NewCLIError(ExitInvalidArgs,
+				fmt.Errorf("invalid --graph-format %q (allowed: ascii, dot, json)", graphFormat))
+		}
+
+		dag := visualize.NewDAGRenderer(80)
+		var output string
+		switch graphFormat {
+		case "json":
+			output = dag.RenderJSON(commits)
+		case "dot":
+			output = dag.RenderDOT(commits)
+		default:
+			output = dag.RenderASCII(commits)
+		}
+		return writeOutput(c, output)
+	}
 
 	renderer := visualize.NewGraphRenderer(visualize.RenderOptions{
 		Format: format,

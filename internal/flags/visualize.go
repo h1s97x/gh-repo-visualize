@@ -54,6 +54,16 @@ func VisualizeFlags() []cli.Flag {
 			Usage: "Check commit messages against Conventional Commits (exit 7 on violations)",
 			Value: false,
 		},
+		&cli.BoolFlag{
+			Name:  "graph",
+			Usage: "Render the commit DAG instead of a flat list",
+			Value: false,
+		},
+		&cli.StringFlag{
+			Name:  "graph-format",
+			Usage: "Graph output: ascii, dot, json",
+			Value: "ascii",
+		},
 	}
 	return append(append(flags, OutputFlags()...), ColorFlags()...)
 }
