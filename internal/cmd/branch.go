@@ -31,7 +31,7 @@ func Branch(c *cli.Context) error {
 	}
 
 	if len(graph.Branches) == 0 {
-		fmt.Println("No branches found")
+		printOutput("No branches found")
 		return nil
 	}
 
@@ -43,11 +43,11 @@ func Branch(c *cli.Context) error {
 
 	switch format {
 	case "json":
-		fmt.Println(renderer.RenderJSON(graph))
+		printOutput(renderer.RenderJSON(graph))
 	case "tree":
-		fmt.Println(renderer.RenderASCII(graph))
+		printOutput(renderer.RenderASCII(graph))
 	default:
-		fmt.Println(renderer.Render(graph))
+		printOutput(renderer.Render(graph))
 	}
 
 	return nil

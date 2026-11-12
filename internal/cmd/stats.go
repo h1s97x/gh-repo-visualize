@@ -43,7 +43,7 @@ func Stats(c *cli.Context) error {
 	}
 
 	if len(commits) == 0 {
-		fmt.Println("No commits found matching the criteria")
+		printOutput("No commits found matching the criteria")
 		return nil
 	}
 
@@ -53,20 +53,20 @@ func Stats(c *cli.Context) error {
 	renderer := visualize.NewStatsRendererWithColor(colorEnabled)
 
 	if format == "json" {
-		fmt.Println(renderer.RenderJSON(stats))
+		printOutput(renderer.RenderJSON(stats))
 	} else if format == "csv" {
-		fmt.Println(renderer.RenderCSV(stats))
+		printOutput(renderer.RenderCSV(stats))
 	} else if format == "markdown" || format == "md" {
-		fmt.Println(renderer.RenderMarkdown(stats))
+		printOutput(renderer.RenderMarkdown(stats))
 	} else if format == "html" {
-		fmt.Println(renderer.RenderHTML(stats))
+		printOutput(renderer.RenderHTML(stats))
 	} else {
-		fmt.Println(renderer.Render(stats))
+		printOutput(renderer.Render(stats))
 		if showByAuthor || (!showByAuthor && !showByDay) {
-			fmt.Println(renderer.RenderByAuthor(stats))
+			printOutput(renderer.RenderByAuthor(stats))
 		}
 		if showByDay || (!showByAuthor && !showByDay) {
-			fmt.Println(renderer.RenderByDay(stats))
+			printOutput(renderer.RenderByDay(stats))
 		}
 	}
 

@@ -2,6 +2,7 @@ package visualize
 
 import (
 	"fmt"
+	"html/template"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -40,7 +41,6 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 	var sb strings.Builder
 	width := r.options.Width
 
-	// Header
 	border := r.colors.Border.Render("╭") + strings.Repeat("─", width-2) + r.colors.Border.Render("╮")
 	sb.WriteString(border + "\n")
 
@@ -54,22 +54,13 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 	borderMid := r.colors.Border.Render("├") + strings.Repeat("─", width-2) + r.colors.Border.Render("┤")
 	sb.WriteString(borderMid + "\n")
 
-	// Commits
 	for _, commit := range commits {
-		// Graph line
-		line := r.renderLine(commit)
-		sb.WriteString("│ " + line + "\n")
+		sb.WriteString("│ " + r.renderLine(commit) + "\n")
 
-		// Merge info
 		if len(commit.Parents) > 1 {
-			// Show parent hashes (shortened)
 			parentShortHashes := make([]string, len(commit.Parents))
 			for i, p := range commit.Parents {
-				if len(p) >= 7 {
-					parentShortHashes[i] = p[:7]
-				} else {
-					parentShortHashes[i] = p
-				}
+				parentShortHashes[i] = shortHash(p)
 			}
 			mergeStyle := r.colors.Merge
 			if !r.colors.Enabled {
@@ -80,34 +71,30 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 		}
 	}
 
-	// Footer
 	borderBottom := r.colors.Border.Render("╰") + strings.Repeat("─", width-2) + r.colors.Border.Render("╯")
-	sb.WriteString(borderBottom + "\n")
+	sb.WriteString(borderBottom)
 
 	return sb.String()
 }
 
 // renderLine renders a single commit line
 func (r *GraphRenderer) renderLine(commit *models.Commit) string {
-	// Graph characters with color
 	graph := "●"
 	if r.colors.Enabled {
 		graph = r.colors.Feat.Render("●")
 	}
 
-	// Format: graph short_hash author date message
-	msg := models.TruncateMessage(commit.Message, 30)
-	msg = r.colors.GetCommitStyle(commit.Message).Render(msg)
+	msg := r.colors.GetCommitStyle(commit.Message).Render(models.TruncateMessage(commit.Message, 30))
 
 	hashStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
 	if r.colors.Enabled {
 		hashStyle = hashStyle.Bold(true)
 	}
 
-	return fmt.Sprintf("%s %s %-15s %s %s",
+	return fmt.Sprintf("%s %s %s %s %s",
 		graph,
 		hashStyle.Render(commit.ShortHash),
-		r.colors.Meta.Render(truncate(commit.Author, 15)),
+		r.colors.Meta.Render(padTo(truncate(commit.Author, 15), 15)),
 		r.colors.Meta.Render(commit.Date.Format("2006-01-02")),
 		msg,
 	)
@@ -120,105 +107,82 @@ func (r *GraphRenderer) RenderCompact(commits []*models.Commit) string {
 	}
 
 	var sb strings.Builder
-
 	for _, commit := range commits {
 		msg := r.colors.GetCommitStyle(commit.Message).Render(models.TruncateMessage(commit.Message, 40))
-		sb.WriteString(fmt.Sprintf("%s %s %s %s\n",
+		fmt.Fprintf(&sb, "%s %s %s %s\n",
 			commit.ShortHash,
 			commit.Date.Format("2006-01-02"),
 			truncate(commit.Author, 12),
 			msg,
-		))
+		)
 	}
-
-	return sb.String()
+	return strings.TrimSuffix(sb.String(), "\n")
 }
 
-// RenderJSON renders as JSON (no colors)
+// RenderJSON renders commits as a versioned JSON document.
 func (r *GraphRenderer) RenderJSON(commits []*models.Commit) string {
-	var sb strings.Builder
-	sb.WriteString("[\n")
-
-	for i, commit := range commits {
-		sb.WriteString(fmt.Sprintf(`  {
-    "hash": "%s",
-    "short_hash": "%s",
-    "author": "%s",
-    "date": "%s",
-    "message": "%s"
-  }`,
-			commit.Hash,
-			commit.ShortHash,
-			commit.Author,
-			commit.Date.Format("2006-01-02"),
-			escapeJSON(commit.Message),
-		))
-		if i < len(commits)-1 {
-			sb.WriteString(",")
-		}
-		sb.WriteString("\n")
+	doc := commitDocument{
+		SchemaVersion: SchemaVersion,
+		Commits:       make([]commitRecord, 0, len(commits)),
 	}
-
-	sb.WriteString("]\n")
-	return sb.String()
+	for _, c := range commits {
+		doc.Commits = append(doc.Commits, commitRecord{
+			Hash:      c.Hash,
+			ShortHash: c.ShortHash,
+			Author:    c.Author,
+			Email:     c.Email,
+			Date:      c.Date.Format("2006-01-02"),
+			Message:   c.Message,
+			Parents:   c.Parents,
+		})
+	}
+	return strings.TrimSuffix(marshalJSON(doc), "\n")
 }
 
-// RenderCSV renders commits as CSV format
+// RenderCSV renders commits as RFC 4180 CSV.
 func (r *GraphRenderer) RenderCSV(commits []*models.Commit) string {
-	var sb strings.Builder
-
-	// Header
-	sb.WriteString("Hash,ShortHash,Author,Email,Date,Message,Parents\n")
-
-	for _, commit := range commits {
-		parents := strings.Join(commit.Parents, ";")
-		sb.WriteString(fmt.Sprintf("%s,%s,%s,%s,%s,\"%s\",%s\n",
-			commit.Hash,
-			commit.ShortHash,
-			escapeCSV(commit.Author),
-			escapeCSV(commit.Email),
-			commit.Date.Format("2006-01-02 15:04:05"),
-			escapeCSV(commit.Message),
-			parents,
-		))
+	rows := [][]string{{"Hash", "ShortHash", "Author", "Email", "Date", "Message", "Parents"}}
+	for _, c := range commits {
+		rows = append(rows, []string{
+			c.Hash,
+			c.ShortHash,
+			c.Author,
+			c.Email,
+			c.Date.Format("2006-01-02 15:04:05"),
+			c.Message,
+			strings.Join(c.Parents, ";"),
+		})
 	}
-
-	return sb.String()
+	return strings.TrimSuffix(writeCSV(rows), "\n")
 }
 
-// RenderMarkdown renders commits as Markdown table
+// RenderMarkdown renders commits as a Markdown table.
 func (r *GraphRenderer) RenderMarkdown(commits []*models.Commit) string {
 	var sb strings.Builder
-
-	// Title
-	sb.WriteString("# Commit History\n\n")
-
-	// Summary
-	sb.WriteString(fmt.Sprintf("**Total Commits:** %d\n\n", len(commits)))
-
-	// Table header
+	fmt.Fprintf(&sb, "# Commit History\n\n**Total Commits:** %d\n\n", len(commits))
 	sb.WriteString("| Commit | Author | Date | Message |\n")
 	sb.WriteString("|--------|--------|------|--------|\n")
 
-	// Table rows
 	for _, commit := range commits {
-		shortMsg := models.TruncateMessage(commit.Message, 50)
-		sb.WriteString(fmt.Sprintf("| `%s` | %s | %s | %s |\n",
+		fmt.Fprintf(&sb, "| `%s` | %s | %s | %s |\n",
 			commit.ShortHash,
 			escapeMarkdown(commit.Author),
 			commit.Date.Format("2006-01-02"),
-			escapeMarkdown(shortMsg),
-		))
+			escapeMarkdown(models.TruncateMessage(commit.Message, 50)),
+		)
 	}
-
-	return sb.String()
+	return strings.TrimSuffix(sb.String(), "\n")
 }
 
-// RenderHTML renders commits as HTML table
-func (r *GraphRenderer) RenderHTML(commits []*models.Commit) string {
-	var sb strings.Builder
+type commitHTMLRow struct {
+	ShortHash   string
+	Author      string
+	Date        string
+	Message     string
+	FullMessage string
+}
 
-	sb.WriteString(`<!DOCTYPE html>
+var commitHTMLTemplate = template.Must(template.New("commit-history").Parse(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -236,112 +200,39 @@ tr:nth-child(even) { background-color: #fafafa; }
 </head>
 <body>
 <h1>Commit History</h1>
-<p><strong>Total Commits:</strong> `)
-	sb.WriteString(fmt.Sprintf("%d", len(commits)))
-	sb.WriteString(`</p>
+<p><strong>Total Commits:</strong> {{.Total}}</p>
 <table>
 <thead>
-<tr>
-<th>Commit</th>
-<th>Author</th>
-<th>Date</th>
-<th>Message</th>
-</tr>
+<tr><th>Commit</th><th>Author</th><th>Date</th><th>Message</th></tr>
 </thead>
 <tbody>
-`)
-
-	for _, commit := range commits {
-		shortMsg := models.TruncateMessage(commit.Message, 60)
-		sb.WriteString(fmt.Sprintf(`<tr>
-<td class="commit">%s</td>
-<td>%s</td>
-<td>%s</td>
-<td class="message" title="%s">%s</td>
+{{range .Commits}}<tr>
+<td class="commit">{{.ShortHash}}</td>
+<td>{{.Author}}</td>
+<td>{{.Date}}</td>
+<td class="message" title="{{.FullMessage}}">{{.Message}}</td>
 </tr>
-`,
-			commit.ShortHash,
-			escapeHTML(commit.Author),
-			commit.Date.Format("2006-01-02"),
-			escapeHTML(commit.Message),
-			escapeHTML(shortMsg),
-		))
-	}
-
-	sb.WriteString(`</tbody>
+{{end}}</tbody>
 </table>
 </body>
 </html>
-`)
+`))
 
-	return sb.String()
-}
-
-// escapeCSV escapes a string for CSV output
-func escapeCSV(s string) string {
-	s = strings.ReplaceAll(s, "\"", "\"\"")
-	s = strings.ReplaceAll(s, "\n", " ")
-	return s
-}
-
-// escapeMarkdown escapes a string for Markdown output
-func escapeMarkdown(s string) string {
-	s = strings.ReplaceAll(s, "|", "\\|")
-	s = strings.ReplaceAll(s, "\n", " ")
-	return s
-}
-
-// escapeHTML escapes a string for HTML output
-func escapeHTML(s string) string {
-	s = strings.ReplaceAll(s, "&", "&amp;")
-	s = strings.ReplaceAll(s, "<", "&lt;")
-	s = strings.ReplaceAll(s, ">", "&gt;")
-	s = strings.ReplaceAll(s, "\"", "&quot;")
-	return s
-}
-
-// Helper functions
-func truncate(s string, maxLen int) string {
-	s = strings.TrimSpace(s)
-	if len(s) <= maxLen {
-		return s
+// RenderHTML renders commits as an auto-escaped HTML page.
+func (r *GraphRenderer) RenderHTML(commits []*models.Commit) string {
+	rows := make([]commitHTMLRow, 0, len(commits))
+	for _, c := range commits {
+		rows = append(rows, commitHTMLRow{
+			ShortHash:   c.ShortHash,
+			Author:      c.Author,
+			Date:        c.Date.Format("2006-01-02"),
+			Message:     models.TruncateMessage(c.Message, 60),
+			FullMessage: c.Message,
+		})
 	}
-	return s[:maxLen-3] + "..."
-}
-
-func padRight(s string, width int) string {
-	// Strip ANSI codes for length calculation
-	clean := stripANSI(s)
-	if len(clean) >= width-1 {
-		return s
-	}
-	padding := width - 1 - len(clean)
-	return s + strings.Repeat(" ", padding)
-}
-
-func escapeJSON(s string) string {
-	s = strings.ReplaceAll(s, "\n", "\\n")
-	s = strings.ReplaceAll(s, "\"", "\\\"")
-	s = strings.ReplaceAll(s, "\t", "\\t")
-	return s
-}
-
-// stripANSI removes ANSI escape codes from a string
-func stripANSI(s string) string {
-	var result strings.Builder
-	inANSI := false
-	for _, r := range s {
-		if r == '\x1b' {
-			inANSI = true
-			continue
-		}
-		if inANSI && r == 'm' {
-			inANSI = false
-			continue
-		}
-		if !inANSI {
-			result.WriteRune(r)
-		}
-	}
-	return result.String()
+	data := struct {
+		Total   int
+		Commits []commitHTMLRow
+	}{Total: len(commits), Commits: rows}
+	return strings.TrimSuffix(renderHTMLTemplate(commitHTMLTemplate, data), "\n")
 }

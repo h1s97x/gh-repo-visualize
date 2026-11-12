@@ -55,16 +55,17 @@ func (g *Graph) AddEdge(from, to, edgeType string, column int) {
 	})
 }
 
-// TruncateMessage truncates a commit message to specified length
+// TruncateMessage truncates a commit message by runes, not bytes.
 func TruncateMessage(msg string, maxLen int) string {
-	// Remove newlines
 	msg = strings.ReplaceAll(msg, "\n", " ")
-	msg = strings.TrimSpace(msg)
-
-	if len(msg) <= maxLen {
-		return msg
+	runes := []rune(strings.TrimSpace(msg))
+	if maxLen <= 0 || len(runes) <= maxLen {
+		return string(runes)
 	}
-	return msg[:maxLen-3] + "..."
+	if maxLen <= 3 {
+		return string(runes[:maxLen])
+	}
+	return string(runes[:maxLen-3]) + "..."
 }
 
 // FormatDate formats a commit date

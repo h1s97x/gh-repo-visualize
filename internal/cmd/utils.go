@@ -24,3 +24,9 @@ func validateLimit(limit int) error {
 	}
 	return nil
 }
+
+// printOutput writes exactly one trailing newline, regardless of how many
+// the renderer produced.
+func printOutput(s string) {
+	fmt.Print(strings.TrimRight(s, "\n") + "\n")
+}

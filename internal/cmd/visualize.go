@@ -45,7 +45,7 @@ func Visualize(c *cli.Context) error {
 	}
 
 	if len(commits) == 0 {
-		fmt.Println("No commits found matching the criteria")
+		printOutput("No commits found matching the criteria")
 		return nil
 	}
 
@@ -57,17 +57,17 @@ func Visualize(c *cli.Context) error {
 
 	switch format {
 	case "json":
-		fmt.Println(renderer.RenderJSON(commits))
+		printOutput(renderer.RenderJSON(commits))
 	case "compact":
-		fmt.Println(renderer.RenderCompact(commits))
+		printOutput(renderer.RenderCompact(commits))
 	case "csv":
-		fmt.Println(renderer.RenderCSV(commits))
+		printOutput(renderer.RenderCSV(commits))
 	case "markdown", "md":
-		fmt.Println(renderer.RenderMarkdown(commits))
+		printOutput(renderer.RenderMarkdown(commits))
 	case "html":
-		fmt.Println(renderer.RenderHTML(commits))
+		printOutput(renderer.RenderHTML(commits))
 	default:
-		fmt.Println(renderer.Render(commits))
+		printOutput(renderer.Render(commits))
 	}
 
 	return nil

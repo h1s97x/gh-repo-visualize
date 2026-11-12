@@ -8,7 +8,7 @@ import (
 	"github.com/h1s97x/gh-repo-visualize/internal/models"
 )
 
-// BranchGraphRenderer renders branch graphs
+// BranchGraphRenderer renders branch information
 type BranchGraphRenderer struct {
 	options RenderOptions
 	colors  *ColorScheme
@@ -19,199 +19,127 @@ func NewBranchGraphRenderer(opts RenderOptions) *BranchGraphRenderer {
 	if opts.Width == 0 {
 		opts.Width = 80
 	}
-	colors := NewColorScheme(opts.Color)
-	return &BranchGraphRenderer{options: opts, colors: colors}
+	return &BranchGraphRenderer{options: opts, colors: NewColorScheme(opts.Color)}
 }
 
-// Render renders the branch graph
+// Render renders branches as an ASCII table
 func (r *BranchGraphRenderer) Render(graph *models.BranchGraph) string {
-	if graph == nil || len(graph.Branches) == 0 {
+	if len(graph.Branches) == 0 {
 		return "No branches to display"
 	}
 
 	var sb strings.Builder
 	width := r.options.Width
 
-	// Header
-	border := r.colors.Border.Render("╭") + strings.Repeat("─", width-2) + r.colors.Border.Render("╮")
-	sb.WriteString(border + "\n")
-
-	title := " Branch Overview "
+	sb.WriteString(r.border(width, "╭", "╮") + "\n")
+	title := centered("Branch Information", width-2)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	sb.WriteString(fmt.Sprintf("│%s│\n", centered(title, width-2)))
+	fmt.Fprintf(&sb, "│ %s │\n", padTo(title, 76))
+	sb.WriteString(r.border(width, "├", "┤") + "\n")
 
-	borderMid := r.colors.Border.Render("├") + strings.Repeat("─", width-2) + r.colors.Border.Render("┤")
-	sb.WriteString(borderMid + "\n")
+	fmt.Fprintf(&sb, "│ Current Branch: %s │\n", padTo(truncate(graph.CurrentBranch, 60), 60))
+	sb.WriteString(r.border(width, "├", "┤") + "\n")
 
-	// Current branch info
-	currentInfo := fmt.Sprintf(" Current Branch: %s ", graph.CurrentBranch)
-	if r.colors.Enabled {
-		currentInfo = r.colors.Feat.Render(currentInfo)
+	var localBranches, remoteBranches []*models.Branch
+	for _, b := range graph.Branches {
+		if b.IsRemote {
+			remoteBranches = append(remoteBranches, b)
+		} else {
+			localBranches = append(localBranches, b)
+		}
 	}
-	sb.WriteString(fmt.Sprintf("│%s│\n", padRight(currentInfo, width-2)))
 
-	sb.WriteString(borderMid + "\n")
-
-	// Branch list - local branches first
-	sb.WriteString(r.renderBranchSection("Local Branches", getLocalBranches(graph.Branches)))
-	sb.WriteString(borderMid + "\n")
-	sb.WriteString(r.renderBranchSection("Remote Branches", getRemoteBranches(graph.Branches)))
-
-	// Footer
-	borderBottom := r.colors.Border.Render("╰") + strings.Repeat("─", width-2) + r.colors.Border.Render("╯")
-	sb.WriteString(borderBottom + "\n")
+	sb.WriteString(r.renderBranchSection("Local Branches", localBranches))
+	sb.WriteString(r.border(width, "├", "┤") + "\n")
+	sb.WriteString(r.renderBranchSection("Remote Branches", remoteBranches))
+	sb.WriteString(r.border(width, "╰", "╯"))
 
 	return sb.String()
 }
 
-// RenderASCII renders a simple ASCII tree of branches
+func (r *BranchGraphRenderer) border(width int, left, right string) string {
+	return r.colors.Border.Render(left) + strings.Repeat("─", width-2) + r.colors.Border.Render(right)
+}
+
+func (r *BranchGraphRenderer) renderBranchSection(title string, branches []*models.Branch) string {
+	var sb strings.Builder
+
+	sectionTitle := r.colors.Header.Render("  " + title)
+	if !r.colors.Enabled {
+		sectionTitle = "  " + title
+	}
+	sb.WriteString(sectionTitle + "\n")
+
+	if len(branches) == 0 {
+		sb.WriteString("  (none)\n")
+		return sb.String()
+	}
+
+	for _, branch := range branches {
+		marker := " "
+		name := branch.Name
+		if branch.IsCurrent {
+			marker = "*"
+			if r.colors.Enabled {
+				name = r.colors.Feat.Render(name)
+			}
+		}
+
+		hashStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
+		if !r.colors.Enabled {
+			hashStyle = lipgloss.NewStyle()
+		}
+		hash := hashStyle.Render(shortHash(branch.PointsTo))
+
+		upstream := ""
+		if branch.Upstream != "" {
+			upstream = " → " + branch.Upstream
+		}
+		fmt.Fprintf(&sb, "  %s %s %s%s\n", marker, padTo(name, 30), hash, upstream)
+	}
+	return sb.String()
+}
+
+// RenderASCII renders branches as a simple tree-like list
 func (r *BranchGraphRenderer) RenderASCII(graph *models.BranchGraph) string {
-	if graph == nil || len(graph.Branches) == 0 {
+	if len(graph.Branches) == 0 {
 		return "No branches to display"
 	}
 
 	var sb strings.Builder
+	fmt.Fprintf(&sb, "Current branch: %s\n\n", graph.CurrentBranch)
 
-	sb.WriteString("Branch Graph:\n")
-	sb.WriteString(strings.Repeat("=", 40) + "\n\n")
-
-	// Group branches
-	local := getLocalBranches(graph.Branches)
-	remote := getRemoteBranches(graph.Branches)
-
-	sb.WriteString("Local Branches:\n")
-	for _, branch := range local {
-		marker := "  "
-		nameStyle := ""
+	for _, branch := range graph.Branches {
+		prefix := "  "
 		if branch.IsCurrent {
-			marker = "* "
-			nameStyle = r.colors.Feat.Render(branch.Name)
-		} else {
-			nameStyle = r.colors.Meta.Render(branch.Name)
+			prefix = "* "
 		}
-		sb.WriteString(fmt.Sprintf("%s%s (%s)\n", marker, nameStyle, branch.PointsTo[:7]))
-	}
-
-	if len(remote) > 0 {
-		sb.WriteString("\nRemote Branches:\n")
-		for _, branch := range remote {
-			nameStyle := r.colors.Meta.Render(branch.Name)
-			tracking := ""
-			if branch.Upstream != "" {
-				tracking = r.colors.Fix.Render(" -> " + branch.Upstream)
-			}
-			sb.WriteString(fmt.Sprintf("  %s (%s)%s\n", nameStyle, branch.PointsTo[:7], tracking))
+		marker := ""
+		if branch.IsRemote {
+			marker = " (remote)"
 		}
+		fmt.Fprintf(&sb, "%s%s %s%s\n", prefix, shortHash(branch.PointsTo), branch.Name, marker)
 	}
-
-	return sb.String()
+	return strings.TrimSuffix(sb.String(), "\n")
 }
 
-// RenderJSON renders as JSON
+// RenderJSON renders branches as a versioned JSON document.
 func (r *BranchGraphRenderer) RenderJSON(graph *models.BranchGraph) string {
-	if graph == nil {
-		return "{}"
+	doc := branchDocument{
+		SchemaVersion: SchemaVersion,
+		CurrentBranch: graph.CurrentBranch,
+		Branches:      make([]branchRecord, 0, len(graph.Branches)),
 	}
-
-	var sb strings.Builder
-	sb.WriteString("{\n")
-	sb.WriteString(fmt.Sprintf(`  "current_branch": "%s",
-  "branches": [
-`, graph.CurrentBranch))
-
-	for i, branch := range graph.Branches {
-		sb.WriteString(fmt.Sprintf(`    {
-      "name": "%s",
-      "is_current": %t,
-      "is_remote": %t,
-      "hash": "%s",
-      "upstream": "%s"
-    }`,
-			escapeJSON(branch.Name),
-			branch.IsCurrent,
-			branch.IsRemote,
-			branch.PointsTo,
-			branch.Upstream,
-		))
-		if i < len(graph.Branches)-1 {
-			sb.WriteString(",")
-		}
-		sb.WriteString("\n")
+	for _, b := range graph.Branches {
+		doc.Branches = append(doc.Branches, branchRecord{
+			Name:      b.Name,
+			IsCurrent: b.IsCurrent,
+			IsRemote:  b.IsRemote,
+			Hash:      b.PointsTo,
+			Upstream:  b.Upstream,
+		})
 	}
-
-	sb.WriteString("  ]\n")
-	sb.WriteString("}\n")
-	return sb.String()
-}
-
-// Helper functions
-
-func getLocalBranches(branches []*models.Branch) []*models.Branch {
-	var local []*models.Branch
-	for _, b := range branches {
-		if !b.IsRemote {
-			local = append(local, b)
-		}
-	}
-	return local
-}
-
-func getRemoteBranches(branches []*models.Branch) []*models.Branch {
-	var remote []*models.Branch
-	for _, b := range branches {
-		if b.IsRemote {
-			remote = append(remote, b)
-		}
-	}
-	return remote
-}
-
-func (r *BranchGraphRenderer) renderBranchSection(title string, branches []*models.Branch) string {
-	if len(branches) == 0 {
-		return ""
-	}
-
-	var sb strings.Builder
-
-	sectionTitle := " " + title + " "
-	if r.colors.Enabled {
-		sectionTitle = r.colors.Header.Render(sectionTitle)
-	}
-	sb.WriteString(fmt.Sprintf("│%s│\n", padRight(sectionTitle, r.options.Width-2)))
-
-	for _, branch := range branches {
-		marker := r.colors.Meta.Render("○")
-		nameStyle := r.colors.Meta.Render(branch.Name)
-		info := ""
-
-		if branch.IsCurrent {
-			marker = r.colors.Feat.Render("●")
-			nameStyle = r.colors.Feat.Render(branch.Name)
-		}
-
-		if branch.Upstream != "" {
-			info = r.colors.Fix.Render(" -> " + branch.Upstream)
-		}
-
-		hashStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
-		if r.colors.Enabled {
-			hashStyle = hashStyle.Bold(true)
-		}
-		hash := hashStyle.Render(branch.PointsTo[:7])
-
-		line := fmt.Sprintf("  %s %s %s%s", marker, nameStyle, hash, info)
-		sb.WriteString(fmt.Sprintf("│%s│\n", padRight(line, r.options.Width-2)))
-	}
-
-	return sb.String()
-}
-
-func centered(s string, width int) string {
-	pad := (width - len(s)) / 2
-	if pad < 0 {
-		pad = 0
-	}
-	return strings.Repeat(" ", pad) + s + strings.Repeat(" ", width-pad-len(s))
+	return strings.TrimSuffix(marshalJSON(doc), "\n")
 }
