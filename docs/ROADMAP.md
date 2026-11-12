@@ -102,3 +102,27 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 | 2026-11-12 | M2 | 修复三张 ASCII 表格的边框闭合、表头列对齐与长分支名溢出；完成 M2.1 Graph Core（--graph / --graph-format ascii\|dot\|json、列分配、合并车道、schema v1 图数据） |
 | 2026-11-12 | M2 | 完成 M2.2 洞察层：集中度/bus factor/趋势/合并比例、--stale-days、--churn，五种格式统一呈现；实测 10 提交窗口 churn +2237/-184 行、6 条停滞分支 |
 | 2026-11-12 | M2 | 完成 M2.3 Verdict 结论段与 HTML CSS 图表、M2.4 内置贡献者榜；M2 Gate 已达成，覆盖率 79.0%；仅剩 M2.5 死代码清理 |
+
+## 下次启动清单（环境可销毁）
+
+本工作区可能被销毁。恢复时先确认远端已包含全部提交：
+
+```bash
+git fetch origin && git status -sb   # main 应与 origin/main 同步
+```
+
+待办（与会话 todo 一致，全部未开始）：
+
+1. **M2.5** 用 `go run golang.org/x/tools/cmd/deadcode@v0.24.0 ./...` 列出并清理预留死代码（`Graph`/`Edge`/`GraphRow`/`CommitList`/`GetCommitGraph` 等），同步删除对应测试。
+2. **M2.5** 在 `.github/workflows/ci.yml` 加 `deadcode` 门禁，维持覆盖率 ≥60%（当前 79.0%）。
+3. **M0.9** 在带 `gh` CLI 的环境验收 `gh extension install` 与首次调用的参数转发。
+4. **M1 Gate** 在目标仓库启用 `examples/ci-report.yml`，验证真实 PR 自动生成报告。
+
+恢复后的基线检查：
+
+```bash
+go build ./... && go vet ./... && go test -race -cover ./...
+gofmt -l .        # 应为空
+```
+
+关键文档：`docs/ROADMAP.md`（方向与进度）、`docs/OUTPUT_SCHEMA.md`（输出契约）、`CHANGELOG.md`（变更）、`README.md`（用法）、`examples/ci-report.yml`（CI 示例）。验证数据：覆盖率 79.0%，`go test -race` 全绿，工作区干净。M3（多仓平台 / AI 摘要 / TUI）仍按决策暂缓，不在待办内。
