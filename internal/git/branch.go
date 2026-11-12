@@ -93,10 +93,12 @@ func (c *Client) GetBranchCommits(branch string, limit int) ([]*models.Commit, e
 	}
 	args = append(args, branch, "--")
 
-	output, err := c.runGit(args...)
-	if err != nil {
+	commits := []*models.Commit{}
+	if err := c.streamGit(func(commit *models.Commit) error {
+		commits = append(commits, commit)
+		return nil
+	}, args...); err != nil {
 		return nil, err
 	}
-
-	return parseCommits(output)
+	return commits, nil
 }

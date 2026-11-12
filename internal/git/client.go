@@ -40,7 +40,8 @@ func (c *Client) IsGitRepo() bool {
 	return strings.TrimSpace(string(output)) == "true"
 }
 
-// runGit executes a git command and returns the output
+// runGit executes a git command and returns the output. Used for short-lived
+// commands whose output is small; log output goes through streamGit instead.
 func (c *Client) runGit(args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = c.repoPath
@@ -54,6 +55,35 @@ func (c *Client) runGit(args ...string) (string, error) {
 	}
 
 	return stdout.String(), nil
+}
+
+// streamGit runs a git command and parses stdout as a commit stream. On a
+// parse error the pipe is closed so the child process cannot block on write.
+func (c *Client) streamGit(consume func(*models.Commit) error, args ...string) error {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = c.repoPath
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return errors.GitError(strings.Join(args, " "), err.Error(), err)
+	}
+	if err := cmd.Start(); err != nil {
+		return errors.GitError(strings.Join(args, " "), stderr.String(), err)
+	}
+
+	_, scanErr := scanCommits(stdout, consume)
+	if scanErr != nil {
+		_ = stdout.Close()
+		_ = cmd.Wait()
+		return scanErr
+	}
+	if err := cmd.Wait(); err != nil {
+		return errors.GitError(strings.Join(args, " "), stderr.String(), err)
+	}
+	return nil
 }
 
 // GetCurrentBranch returns the current branch name
@@ -130,12 +160,14 @@ func (c *Client) GetCommits(opts *LogOptions) ([]*models.Commit, error) {
 	}
 	args = append(args, "--")
 
-	output, err := c.runGit(args...)
-	if err != nil {
+	commits := []*models.Commit{}
+	if err := c.streamGit(func(commit *models.Commit) error {
+		commits = append(commits, commit)
+		return nil
+	}, args...); err != nil {
 		return nil, err
 	}
-
-	return parseCommits(output)
+	return commits, nil
 }
 
 // validateBaseline verifies that a baseline ref exists before building a

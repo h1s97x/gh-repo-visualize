@@ -2,6 +2,7 @@ package git
 
 import (
 	"bufio"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +15,11 @@ import (
 // e-mail addresses may safely contain '|', quotes, backslashes or CR.
 const logFormat = "%H%x00%h%x00%an%x00%ae%x00%at%x00%s%x00%P"
 
+const (
+	scanInitialBuffer = 64 * 1024
+	scanMaxRecord     = 4 * 1024 * 1024
+)
+
 // LogOptions represents options for git log
 type LogOptions struct {
 	Limit    int
@@ -25,12 +31,13 @@ type LogOptions struct {
 	Until    string
 }
 
-// parseCommits parses NUL-separated git log records into Commit structs.
-func parseCommits(output string) ([]*models.Commit, error) {
-	commits := []*models.Commit{}
+// scanCommits streams NUL-separated git log records and invokes consume for
+// each parsed commit. It never buffers the whole output in memory.
+func scanCommits(r io.Reader, consume func(*models.Commit) error) (int, error) {
+	scanner := bufio.NewScanner(r)
+	scanner.Buffer(make([]byte, scanInitialBuffer), scanMaxRecord)
 
-	scanner := bufio.NewScanner(strings.NewReader(output))
-	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+	count := 0
 	for scanner.Scan() {
 		record := scanner.Text()
 		if record == "" {
@@ -38,14 +45,30 @@ func parseCommits(output string) ([]*models.Commit, error) {
 		}
 		commit, err := parseCommitRecord(record)
 		if err != nil {
-			return nil, err
+			return count, err
 		}
-		commits = append(commits, commit)
+		if err := consume(commit); err != nil {
+			return count, err
+		}
+		count++
 	}
 	if err := scanner.Err(); err != nil {
-		return nil, errors.GitError("log output", err.Error(), err)
+		return count, errors.GitError("log output", err.Error(), err)
 	}
+	return count, nil
+}
 
+// parseCommits parses a buffered log output. Kept for callers that already
+// hold a string (and for tests); production paths use scanCommits.
+func parseCommits(output string) ([]*models.Commit, error) {
+	commits := []*models.Commit{}
+	_, err := scanCommits(strings.NewReader(output), func(commit *models.Commit) error {
+		commits = append(commits, commit)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	return commits, nil
 }
 
