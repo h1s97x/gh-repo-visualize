@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streaming `git log` parsing (`scanCommits` / `streamGit`), avoiding a full in-memory copy of command output
 - Benchmarks for log parsing and real-repository reads (`go test -bench . ./internal/git`)
 - `--graph` / `--graph-format ascii|dot|json`: lane-based commit DAG, Graphviz DOT output and schema v1 graph-data JSON documents
+- `stats` insights: contributor concentration, bus factor, merge ratio, 30-day activity comparison with weekly buckets, active days and longest gap
+- `--stale-days N` for stale branches and `--churn` (`git log --numstat`) for added/deleted lines and touched files
+- Insights rendered in ASCII, CSV, Markdown, HTML and JSON outputs
 
 ### Fixed
 - `--branch` and `--limit` are no longer ignored when used together
@@ -56,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - No-data results now exit with code 5 and write the notice to stderr, keeping stdout clean
 - `--check -f json` produces a versioned JSON document with violations
 - `GetCommits` / `GetBranchCommits` now consume git output as a stream; output contracts are unchanged
+- `git log` argument construction is shared between commit and churn queries via `buildLogArgs`
 
 ### Planned
 - [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard

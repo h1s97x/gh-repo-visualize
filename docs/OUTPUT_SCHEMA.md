@@ -78,6 +78,25 @@ pinned by `internal/visualize/schema_test.go` and `internal/cmd/m1_test.go`.
 | `passed` | boolean | |
 | `violations` | array | `{hash, message, reason}` |
 
+## Insights (`stats -f json`)
+
+`stats.insights` is always present. These fields were added within schema v1
+and follow the same "add only" rule.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `top_author_share` / `top3_share` | number | Percent of commits by the top 1 / top 3 authors |
+| `bus_factor` / `total_authors` | integer | Authors needed to cover 80% of commits |
+| `merge_count` / `merge_ratio` | integer / number | Commits with more than one parent |
+| `active_days` / `longest_gap_days` | integer | Distinct commit days and the largest gap |
+| `recent_30_days` / `previous_30_days` | integer | Relative to the newest commit, not wall-clock now |
+| `activity_change_pct` | number | Change between the two 30-day windows |
+| `weekly` | array | Up to eight seven-day buckets (`week`, `commits`), oldest first |
+| `churn` | object | `added`, `deleted`, `files`; present only with `--churn` |
+| `stale_branches` | array | `name`, `last_commit`, `days_stale`; present with `--stale-days N` |
+
+`stats -f csv` adds `insight`, `week`, `churn` and `stale_branch` sections.
+
 ## `--graph --graph-format json`
 
 | Field | Type | Notes |

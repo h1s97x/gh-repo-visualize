@@ -104,6 +104,9 @@ gh repo-visualize stats -f html
 # --color / --no-color work before or after the subcommand
 gh repo-visualize stats --color
 gh repo-visualize --no-color stats
+
+# Add churn and stale-branch insights to a report
+gh repo-visualize stats --churn --stale-days 90 -f markdown --output report.md
 ```
 
 ### Commit Graph (DAG)
@@ -157,6 +160,8 @@ gh repo-visualize branch -f json
 | `--branch` | `-b` | Filter by branch | (all refs except notes) |
 | `--refs` | | Comma-separated refs to include | (all refs except notes) |
 | `--baseline` | | Only analyze commits after this ref | (none) |
+| `--stale-days` | | Report branches with no commits for at least N days (0 = disabled) | `0` |
+| `--churn` | | Include added/deleted lines and touched files (`--numstat`) | `false` |
 | `--author` | `-a` | Filter by author (case-insensitive regex) | (all authors) |
 | `--since` | | Show stats since this date | (none) |
 | `--until` | | Show stats until this date | (none) |
