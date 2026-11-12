@@ -14,7 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CSV, Markdown and HTML export formats ([#7](https://github.com/h1s97x/gh-repo-visualize/issues/7))
 - `--refs` whitelist and Git notes exclusion for a stable ref range
 - `NO_COLOR`, `CLICOLOR_FORCE` and `TERM=dumb` support
-- Regression tests backed by temporary Git repositories
+- Versioned machine-readable output (`schema_version: "1"`) for `visualize`, `stats` and `branch`
+- `email` / `parents` and full `by_date` / `by_day_of_week` / `by_hour` breakdowns in JSON
+- RFC 4180 CSV output and auto-escaped HTML using the standard library
+- `First` / `Latest` author dates, deterministic author ordering and fixed tie-breaking
+- Regression tests for parsers, renderers, models and errors, plus a 60% coverage gate in CI
 
 ### Fixed
 - `--branch` and `--limit` are no longer ignored when used together
@@ -25,10 +29,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Progress bars remain visible without colors, and `--no-color` leaves no ANSI codes behind
 - Unknown branches and negative `--limit` are rejected instead of silently ignored
 - gh extension installer: correct archive binary name, checksum verification, Windows zip and argument forwarding on first run
+- Hand-built JSON no longer breaks on backslashes, quotes, control characters or CJK text
+- CSV cells containing commas, pipes or quotes are escaped correctly
+- HTML commit messages and tooltips are auto-escaped
+- CJK/emoji truncation and column widths no longer corrupt ASCII tables
+- Single-day averages, same-name authors with different e-mails and `First`/`Latest` dates are now correct
+- Renderer output no longer has a stray trailing blank line
 
 ### Changed
 - Default range is now "all refs except `refs/notes/*`"; use `--refs` for an explicit list
 - `--color` / `--no-color` are global options that work before or after a subcommand
+- JSON output is now an object with `schema_version` and `commits` (breaking change)
+- `stats -f csv` is now a single `section,key,value` table (breaking change)
+- `by_author` keys now include the author e-mail; `Stats.Calculate` is idempotent and returns authors in a stable order
 
 ### Planned
 - [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard

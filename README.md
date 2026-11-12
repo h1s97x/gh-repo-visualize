@@ -191,17 +191,31 @@ gh repo-visualize branch -f json
 
 ### JSON Output
 
+All JSON outputs are versioned documents produced with `encoding/json`.
+Fields may be added within a major version, but never removed or renamed.
+
 ```json
-[
-  {
-    "hash": "53a8d8c99b1ee274dcddc15ce0730b8bebf1ef3e",
-    "short_hash": "53a8d8c",
-    "author": "John Doe",
-    "date": "2024-01-15",
-    "message": "feat: Add user authentication"
-  }
-]
+{
+  "schema_version": "1",
+  "commits": [
+    {
+      "hash": "53a8d8c99b1ee274dcddc15ce0730b8bebf1ef3e",
+      "short_hash": "53a8d8c",
+      "author": "John Doe",
+      "email": "john@example.com",
+      "date": "2026-04-14",
+      "message": "feat: Add user authentication",
+      "parents": ["parentone", "parenttwo"]
+    }
+  ]
+}
 ```
+
+`stats -f json` exposes `schema_version` plus `total_commits`, `authors`,
+`date_range`, `avg_per_day`, `most_active_day/hour`, `by_author`, `by_date`,
+`by_day_of_week` and `by_hour`. `branch -f json` exposes `schema_version`,
+`current_branch` and `branches`. CSV output is RFC 4180 compliant (a single
+`section,key,value` table for `stats`), and HTML is auto-escaped.
 
 ## Development
 

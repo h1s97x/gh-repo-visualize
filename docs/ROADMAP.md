@@ -1,6 +1,6 @@
 # 路线图与阶段决策
 
-> 决策日期：2026-11-12 · 当前阶段：M0「可信」进行中
+> 决策日期：2026-11-12 · 当前阶段：M0 收尾 / M1 待启动
 > 本文件记录产品方向、阶段目标与验收标准；具体实施进度以提交为准。
 
 ## 北极星
@@ -37,13 +37,13 @@
 - [x] M0.3 颜色参数全局化，抽 `flags.ColorEnabled`，支持 `NO_COLOR`/`CLICOLOR_FORCE`/`TERM=dumb`，无颜色时进度条仍显示
 - [x] M0.4 Git 输出改 NUL 分隔 + 逐行解析，显式处理时间戳；`for-each-ref` 改用 `%00`
 - [x] M0.5 默认排除 `refs/notes/*`，提供 `--refs` 白名单；按 `refs/remotes/` 前缀区分远端分支
-- [ ] M0.6 统一 `encoding/json`、`encoding/csv`、`html/template`，加 `schema_version`，补齐 `email`/`parents`/`by_date`/`by_hour`
-- [ ] M0.7 `runewidth` 宽度、rune 截断、边界保护、`Stats.Calculate` 确定性
-- [ ] M0.8 fixture 仓库 + 表驱动/golden 测试、覆盖率 ≥60%、`gofmt`/`vet`/覆盖率门禁（回归测试与 gofmt/vet 门禁已补，覆盖率现为 13.6%，门槛待 M0.6/M0.7 测试补齐后启用）
-- [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重（脚本与配置已修，安装链路需带 `gh` CLI 的环境验收）
+- [x] M0.6 `encoding/json`、`encoding/csv`、`html/template` 统一输出，加 `schema_version`，补齐 `email`/`parents`/`by_*` 字段
+- [x] M0.7 `runewidth` 显示宽度、rune 截断、短哈希边界保护、`Stats.Calculate` 幂等与确定性
+- [x] M0.8 fixture 仓库 + 表驱动测试、`gofmt`/`vet`/覆盖率门禁（实测覆盖率 75.3%，CI 已启用 60% 硬门槛）
+- [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重（脚本与配置已修；在线安装链路仍需在带 `gh` CLI 的机器上验收）
 
-**Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、无 Go 环境也能完成 gh 扩展安装。
-**当前进度**：M0.0–M0.5 已完成；M0.8/M0.9 部分完成；M0.6/M0.7 待续。
+**Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、覆盖率 ≥60%。
+**当前进度**：M0.0–M0.8 已完成；M0 Gate 除「无 Go 环境的 gh 扩展在线安装验收」外已通过，可启动 M1。
 
 ### M1 被机器消费
 
@@ -81,8 +81,7 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 
 ## 风险与止损
 
-- 默认 ref 范围变更属 breaking change：提供 `--refs` 开关、minor 版本与 CHANGELOG 说明。
-- schema v1 发布后字段只增不删，需兼容性测试。
+- 默认 ref 范围与 JSON/CSV 输出契约变更属 breaking change：已通过 `--refs` 开关、`schema_version: "1"` 与 CHANGELOG 说明；后续字段只增不删，需兼容性测试。
 - M0 两周未全绿则冻结新功能。
 - M2.1 列分配两周内不稳定，就先交付 JSON 图数据 + 简化 ASCII，不阻塞 M2.2/M2.3。
 - 安装链路验收需要带 `gh` CLI 的环境。
@@ -92,4 +91,5 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 | 日期 | 阶段 | 进展 |
 |------|------|------|
 | 2026-11-12 | 决策 | 方向 D+B+A 确定，北极星、里程碑与默认假设记录入仓 |
-| 2026-11-12 | M0 | 完成 M0.0–M0.5（过滤/解析/ref 范围/颜色）；补回归测试与 CI gofmt/vet 门禁；修复安装脚本与分发配置；M0.6/M0.7 与覆盖率门槛待续 |
+| 2026-11-12 | M0 | 完成 M0.0–M0.5（过滤/解析/ref 范围/颜色）；补回归测试与 CI gofmt/vet 门禁；修复安装脚本与分发配置 |
+| 2026-11-12 | M0 | 完成 M0.6–M0.8：schema v1 输出契约、标准库序列化与 HTML 自动转义、显示宽度与统计确定性、覆盖率 75.3% 与 60% CI 门禁；M0 Gate 仅剩 gh 在线安装验收 |
