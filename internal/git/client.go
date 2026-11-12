@@ -111,15 +111,22 @@ func (c *Client) GetCommits(opts *LogOptions) ([]*models.Commit, error) {
 		args = append(args, "--until="+opts.Until)
 	}
 
-	refs, err := c.resolveRefs(opts)
-	if err != nil {
-		return nil, err
-	}
-	if len(refs) > 0 {
-		args = append(args, refs...)
+	if opts.Baseline != "" {
+		if err := c.validateBaseline(opts.Baseline); err != nil {
+			return nil, err
+		}
+		args = append(args, opts.Baseline+"..HEAD")
 	} else {
-		// --exclude applies to the following --all, so keep this order.
-		args = append(args, "--exclude=refs/notes/*", "--all")
+		refs, err := c.resolveRefs(opts)
+		if err != nil {
+			return nil, err
+		}
+		if len(refs) > 0 {
+			args = append(args, refs...)
+		} else {
+			// --exclude applies to the following --all, so keep this order.
+			args = append(args, "--exclude=refs/notes/*", "--all")
+		}
 	}
 	args = append(args, "--")
 
@@ -129,6 +136,18 @@ func (c *Client) GetCommits(opts *LogOptions) ([]*models.Commit, error) {
 	}
 
 	return parseCommits(output)
+}
+
+// validateBaseline verifies that a baseline ref exists before building a
+// baseline..HEAD revision range.
+func (c *Client) validateBaseline(ref string) error {
+	if strings.HasPrefix(ref, "-") {
+		return errors.InvalidInput("baseline", ref)
+	}
+	if _, err := c.runGit("rev-parse", "--verify", "--quiet", ref+"^{commit}"); err != nil {
+		return errors.InvalidBranch(ref)
+	}
+	return nil
 }
 
 // resolveRefs validates user-supplied revisions before passing them to git.

@@ -10,65 +10,64 @@ import (
 	"github.com/h1s97x/gh-repo-visualize/internal/visualize"
 )
 
-// Visualize handles the visualize command
+// Visualize handles the default command
 func Visualize(c *cli.Context) error {
 	limit := c.Int("limit")
 	if err := validateLimit(limit); err != nil {
 		return err
 	}
-
-	branch := c.String("branch")
-	refs := parseRefs(c.String("refs"))
-	author := c.String("author")
-	since := c.String("since")
-	until := c.String("until")
 	format := c.String("format")
-	colorEnabled := flags.ColorEnabled()
-
-	client := git.NewClient("")
-	if !client.IsGitRepo() {
-		return fmt.Errorf("not a git repository. Please run this command from within a git repository")
+	if err := validateFormat(format, "ascii", "compact", "json", "csv", "markdown", "md", "html"); err != nil {
+		return err
 	}
 
 	opts := &git.LogOptions{
-		Limit:  limit,
-		Branch: branch,
-		Refs:   refs,
-		Author: author,
-		Since:  since,
-		Until:  until,
+		Limit:    limit,
+		Branch:   c.String("branch"),
+		Refs:     parseRefs(c.String("refs")),
+		Baseline: c.String("baseline"),
+		Author:   c.String("author"),
+		Since:    c.String("since"),
+		Until:    c.String("until"),
+	}
+
+	client := git.NewClient("")
+	if !client.IsGitRepo() {
+		return NewCLIError(ExitNotGitRepo,
+			fmt.Errorf("not a git repository; run this command inside a Git repository"))
 	}
 
 	commits, err := client.GetCommits(opts)
 	if err != nil {
-		return fmt.Errorf("failed to get commits: %w", err)
+		return WrapGitError(fmt.Errorf("failed to get commits: %w", err))
 	}
-
 	if len(commits) == 0 {
-		printOutput("No commits found matching the criteria")
-		return nil
+		return noData("No commits found matching the criteria")
+	}
+	if c.Bool("check") {
+		return runCheck(c, commits)
 	}
 
 	renderer := visualize.NewGraphRenderer(visualize.RenderOptions{
 		Format: format,
 		Width:  80,
-		Color:  colorEnabled,
+		Color:  flags.ColorEnabled(),
 	})
 
+	var output string
 	switch format {
 	case "json":
-		printOutput(renderer.RenderJSON(commits))
+		output = renderer.RenderJSON(commits)
 	case "compact":
-		printOutput(renderer.RenderCompact(commits))
+		output = renderer.RenderCompact(commits)
 	case "csv":
-		printOutput(renderer.RenderCSV(commits))
+		output = renderer.RenderCSV(commits)
 	case "markdown", "md":
-		printOutput(renderer.RenderMarkdown(commits))
+		output = renderer.RenderMarkdown(commits)
 	case "html":
-		printOutput(renderer.RenderHTML(commits))
+		output = renderer.RenderHTML(commits)
 	default:
-		printOutput(renderer.Render(commits))
+		output = renderer.Render(commits)
 	}
-
-	return nil
+	return writeOutput(c, output)
 }

@@ -15,6 +15,12 @@ func StatsFlags() []cli.Flag {
 			Usage: "Show breakdown by day",
 			Value: false,
 		},
+		&cli.IntFlag{
+			Name:    "limit",
+			Aliases: []string{"n"},
+			Usage:   "Limit the number of commits analyzed (0 = no limit)",
+			Value:   0,
+		},
 		&cli.StringFlag{
 			Name:    "branch",
 			Aliases: []string{"b"},
@@ -24,6 +30,11 @@ func StatsFlags() []cli.Flag {
 		&cli.StringFlag{
 			Name:  "refs",
 			Usage: "Comma-separated list of refs to include (default: all refs except notes)",
+			Value: "",
+		},
+		&cli.StringFlag{
+			Name:  "baseline",
+			Usage: "Analyze only commits after this ref (baseline..HEAD)",
 			Value: "",
 		},
 		&cli.StringFlag{
@@ -49,5 +60,5 @@ func StatsFlags() []cli.Flag {
 			Value:   "ascii",
 		},
 	}
-	return append(flags, ColorFlags()...)
+	return append(append(flags, OutputFlags()...), ColorFlags()...)
 }

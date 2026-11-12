@@ -20,7 +20,7 @@ func parseRefs(value string) []string {
 // validateLimit rejects negative --limit values. Zero means "no limit".
 func validateLimit(limit int) error {
 	if limit < 0 {
-		return fmt.Errorf("invalid --limit %d: must be >= 0", limit)
+		return NewCLIError(ExitInvalidArgs, fmt.Errorf("invalid --limit %d: must be >= 0", limit))
 	}
 	return nil
 }

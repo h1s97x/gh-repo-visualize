@@ -16,39 +16,39 @@ func Branch(c *cli.Context) error {
 	if err := validateLimit(limit); err != nil {
 		return err
 	}
-
 	format := c.String("format")
-	colorEnabled := flags.ColorEnabled()
+	if err := validateFormat(format, "ascii", "tree", "json"); err != nil {
+		return err
+	}
 
 	client := git.NewClient("")
 	if !client.IsGitRepo() {
-		return fmt.Errorf("not a git repository. Please run this command from within a git repository")
+		return NewCLIError(ExitNotGitRepo,
+			fmt.Errorf("not a git repository; run this command inside a Git repository"))
 	}
 
 	graph, err := client.GetBranchGraph(limit)
 	if err != nil {
-		return fmt.Errorf("failed to get branch graph: %w", err)
+		return WrapGitError(fmt.Errorf("failed to get branch graph: %w", err))
 	}
-
 	if len(graph.Branches) == 0 {
-		printOutput("No branches found")
-		return nil
+		return noData("No branches found")
 	}
 
 	renderer := visualize.NewBranchGraphRenderer(visualize.RenderOptions{
 		Format: format,
 		Width:  80,
-		Color:  colorEnabled,
+		Color:  flags.ColorEnabled(),
 	})
 
+	var output string
 	switch format {
 	case "json":
-		printOutput(renderer.RenderJSON(graph))
+		output = renderer.RenderJSON(graph)
 	case "tree":
-		printOutput(renderer.RenderASCII(graph))
+		output = renderer.RenderASCII(graph)
 	default:
-		printOutput(renderer.Render(graph))
+		output = renderer.Render(graph)
 	}
-
-	return nil
+	return writeOutput(c, output)
 }

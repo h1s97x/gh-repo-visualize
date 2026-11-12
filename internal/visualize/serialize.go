@@ -55,6 +55,9 @@ func marshalJSON(v any) string {
 	return buf.String()
 }
 
+// MarshalJSON exposes the shared, stable serializer to other packages.
+func MarshalJSON(v any) string { return marshalJSON(v) }
+
 // writeCSV produces RFC 4180 compliant CSV using the standard library.
 func writeCSV(rows [][]string) string {
 	var buf bytes.Buffer

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/urfave/cli/v2"
 
@@ -13,62 +14,65 @@ import (
 
 // Stats handles the stats command
 func Stats(c *cli.Context) error {
-	showByAuthor := c.Bool("by-author")
-	showByDay := c.Bool("by-day")
-	branch := c.String("branch")
-	refs := parseRefs(c.String("refs"))
-	author := c.String("author")
-	since := c.String("since")
-	until := c.String("until")
+	limit := c.Int("limit")
+	if err := validateLimit(limit); err != nil {
+		return err
+	}
 	format := c.String("format")
-	colorEnabled := flags.ColorEnabled()
-
-	client := git.NewClient("")
-	if !client.IsGitRepo() {
-		return fmt.Errorf("not a git repository. Please run this command from within a git repository")
+	if err := validateFormat(format, "ascii", "json", "csv", "markdown", "md", "html"); err != nil {
+		return err
 	}
 
 	opts := &git.LogOptions{
-		Limit:  0, // No limit for stats
-		Branch: branch,
-		Refs:   refs,
-		Author: author,
-		Since:  since,
-		Until:  until,
+		Limit:    limit,
+		Branch:   c.String("branch"),
+		Refs:     parseRefs(c.String("refs")),
+		Baseline: c.String("baseline"),
+		Author:   c.String("author"),
+		Since:    c.String("since"),
+		Until:    c.String("until"),
+	}
+
+	client := git.NewClient("")
+	if !client.IsGitRepo() {
+		return NewCLIError(ExitNotGitRepo,
+			fmt.Errorf("not a git repository; run this command inside a Git repository"))
 	}
 
 	commits, err := client.GetCommits(opts)
 	if err != nil {
-		return fmt.Errorf("failed to get commits: %w", err)
+		return WrapGitError(fmt.Errorf("failed to get commits: %w", err))
 	}
-
 	if len(commits) == 0 {
-		printOutput("No commits found matching the criteria")
-		return nil
+		return noData("No commits found matching the criteria")
 	}
 
 	stats := models.NewStats()
 	stats.Calculate(commits)
 
-	renderer := visualize.NewStatsRendererWithColor(colorEnabled)
+	showByAuthor := c.Bool("by-author")
+	showByDay := c.Bool("by-day")
+	renderer := visualize.NewStatsRendererWithColor(flags.ColorEnabled())
 
-	if format == "json" {
-		printOutput(renderer.RenderJSON(stats))
-	} else if format == "csv" {
-		printOutput(renderer.RenderCSV(stats))
-	} else if format == "markdown" || format == "md" {
-		printOutput(renderer.RenderMarkdown(stats))
-	} else if format == "html" {
-		printOutput(renderer.RenderHTML(stats))
-	} else {
-		printOutput(renderer.Render(stats))
+	var output string
+	switch format {
+	case "json":
+		output = renderer.RenderJSON(stats)
+	case "csv":
+		output = renderer.RenderCSV(stats)
+	case "markdown", "md":
+		output = renderer.RenderMarkdown(stats)
+	case "html":
+		output = renderer.RenderHTML(stats)
+	default:
+		parts := []string{renderer.Render(stats)}
 		if showByAuthor || (!showByAuthor && !showByDay) {
-			printOutput(renderer.RenderByAuthor(stats))
+			parts = append(parts, renderer.RenderByAuthor(stats))
 		}
 		if showByDay || (!showByAuthor && !showByDay) {
-			printOutput(renderer.RenderByDay(stats))
+			parts = append(parts, renderer.RenderByDay(stats))
 		}
+		output = strings.Join(parts, "\n")
 	}
-
-	return nil
+	return writeOutput(c, output)
 }

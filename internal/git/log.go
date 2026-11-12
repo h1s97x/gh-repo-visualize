@@ -16,12 +16,13 @@ const logFormat = "%H%x00%h%x00%an%x00%ae%x00%at%x00%s%x00%P"
 
 // LogOptions represents options for git log
 type LogOptions struct {
-	Limit  int
-	Branch string
-	Refs   []string
-	Author string
-	Since  string
-	Until  string
+	Limit    int
+	Branch   string
+	Refs     []string
+	Baseline string
+	Author   string
+	Since    string
+	Until    string
 }
 
 // parseCommits parses NUL-separated git log records into Commit structs.

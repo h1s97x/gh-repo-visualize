@@ -23,6 +23,11 @@ func VisualizeFlags() []cli.Flag {
 			Value: "",
 		},
 		&cli.StringFlag{
+			Name:  "baseline",
+			Usage: "Show only commits after this ref (baseline..HEAD)",
+			Value: "",
+		},
+		&cli.StringFlag{
 			Name:    "author",
 			Aliases: []string{"a"},
 			Usage:   "Show commits by a specific author (case-insensitive)",
@@ -44,6 +49,11 @@ func VisualizeFlags() []cli.Flag {
 			Usage:   "Output format: ascii, compact, json, csv, markdown, html",
 			Value:   "ascii",
 		},
+		&cli.BoolFlag{
+			Name:  "check",
+			Usage: "Check commit messages against Conventional Commits (exit 7 on violations)",
+			Value: false,
+		},
 	}
-	return append(flags, ColorFlags()...)
+	return append(append(flags, OutputFlags()...), ColorFlags()...)
 }

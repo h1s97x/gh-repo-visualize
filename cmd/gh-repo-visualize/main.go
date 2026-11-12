@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -62,7 +63,16 @@ Examples:
 	}
 
 	if err := app.Run(os.Args); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
+		code := internal_cmd.ExitGenericError
+		var cliErr *internal_cmd.CLIError
+		if errors.As(err, &cliErr) {
+			code = cliErr.Code
+		}
+		if code == internal_cmd.ExitNoData {
+			fmt.Fprintf(os.Stderr, "%v\n", err)
+		} else {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		}
+		os.Exit(code)
 	}
 }

@@ -18,5 +18,5 @@ func BranchFlags() []cli.Flag {
 			Value:   "ascii",
 		},
 	}
-	return append(flags, ColorFlags()...)
+	return append(append(flags, OutputFlags()...), ColorFlags()...)
 }
