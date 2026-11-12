@@ -34,6 +34,7 @@ type Stats struct {
 	AvgPerDay      float64        `json:"avg_per_day"`
 	MostActiveDay  string         `json:"most_active_day"`
 	MostActiveHour int            `json:"most_active_hour"`
+	Insights       *Insights      `json:"insights,omitempty"`
 }
 
 // NewStats creates a new Stats instance
@@ -68,6 +69,7 @@ func (s *Stats) Calculate(commits []*Commit) {
 	s.AvgPerDay = 0
 	s.MostActiveDay = ""
 	s.MostActiveHour = 0
+	s.Insights = computeInsights(commits)
 
 	if len(commits) == 0 {
 		return

@@ -127,7 +127,32 @@ func (c *Client) GetCommits(opts *LogOptions) ([]*models.Commit, error) {
 		return nil, errors.InvalidInput("limit", fmt.Sprintf("%d", opts.Limit))
 	}
 
-	args := []string{"log", "--pretty=format:" + logFormat}
+	args, err := c.buildLogArgs(opts, "--pretty=format:"+logFormat)
+	if err != nil {
+		return nil, err
+	}
+
+	commits := []*models.Commit{}
+	if err := c.streamGit(func(commit *models.Commit) error {
+		commits = append(commits, commit)
+		return nil
+	}, args...); err != nil {
+		return nil, err
+	}
+	return commits, nil
+}
+
+// buildLogArgs builds the shared git log arguments for commit and churn
+// queries, so both always apply exactly the same filters.
+func (c *Client) buildLogArgs(opts *LogOptions, format string) ([]string, error) {
+	if opts == nil {
+		opts = &LogOptions{}
+	}
+	if opts.Limit < 0 {
+		return nil, errors.InvalidInput("limit", fmt.Sprintf("%d", opts.Limit))
+	}
+
+	args := []string{"log", format}
 	if opts.Limit > 0 {
 		args = append(args, fmt.Sprintf("--max-count=%d", opts.Limit))
 	}
@@ -159,15 +184,7 @@ func (c *Client) GetCommits(opts *LogOptions) ([]*models.Commit, error) {
 		}
 	}
 	args = append(args, "--")
-
-	commits := []*models.Commit{}
-	if err := c.streamGit(func(commit *models.Commit) error {
-		commits = append(commits, commit)
-		return nil
-	}, args...); err != nil {
-		return nil, err
-	}
-	return commits, nil
+	return args, nil
 }
 
 // validateBaseline verifies that a baseline ref exists before building a

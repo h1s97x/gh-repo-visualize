@@ -53,6 +53,16 @@ func StatsFlags() []cli.Flag {
 			Usage: "Show stats until this date (ISO 8601 or relative like 'yesterday')",
 			Value: "",
 		},
+		&cli.IntFlag{
+			Name:  "stale-days",
+			Usage: "Report branches with no commits for at least N days (0 = disabled)",
+			Value: 0,
+		},
+		&cli.BoolFlag{
+			Name:  "churn",
+			Usage: "Include added/deleted lines and touched files (--numstat)",
+			Value: false,
+		},
 		&cli.StringFlag{
 			Name:    "format",
 			Aliases: []string{"f"},

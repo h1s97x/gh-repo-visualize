@@ -211,6 +211,32 @@ func (r *StatsRenderer) RenderCSV(stats *models.Stats) string {
 	for _, day := range days {
 		rows = append(rows, []string{"day_of_week", day, fmt.Sprintf("%d", stats.ByDayOfWeek[day])})
 	}
+
+	if i := stats.Insights; i != nil {
+		rows = append(rows,
+			[]string{"insight", "top_author_share", fmt.Sprintf("%.1f", i.TopAuthorShare)},
+			[]string{"insight", "top3_share", fmt.Sprintf("%.1f", i.Top3Share)},
+			[]string{"insight", "bus_factor", fmt.Sprintf("%d", i.BusFactor)},
+			[]string{"insight", "merge_count", fmt.Sprintf("%d", i.MergeCount)},
+			[]string{"insight", "active_days", fmt.Sprintf("%d", i.ActiveDays)},
+			[]string{"insight", "longest_gap_days", fmt.Sprintf("%d", i.LongestGapDays)},
+			[]string{"insight", "recent_30_days", fmt.Sprintf("%d", i.Recent30Days)},
+			[]string{"insight", "previous_30_days", fmt.Sprintf("%d", i.Previous30Days)},
+			[]string{"insight", "activity_change_pct", fmt.Sprintf("%.1f", i.ActivityChangePct)},
+		)
+		for _, week := range i.Weekly {
+			rows = append(rows, []string{"week", week.Week, fmt.Sprintf("%d", week.Commits)})
+		}
+		if i.Churn != nil {
+			rows = append(rows,
+				[]string{"churn", "added", fmt.Sprintf("%d", i.Churn.Added)},
+				[]string{"churn", "deleted", fmt.Sprintf("%d", i.Churn.Deleted)},
+				[]string{"churn", "files", fmt.Sprintf("%d", i.Churn.Files)})
+		}
+		for _, branch := range i.StaleBranches {
+			rows = append(rows, []string{"stale_branch", branch.Name, fmt.Sprintf("%d", branch.DaysStale)})
+		}
+	}
 	return strings.TrimSuffix(writeCSV(rows), "\n")
 }
 
@@ -249,6 +275,25 @@ func (r *StatsRenderer) RenderMarkdown(stats *models.Stats) string {
 	dates := sortedKeys(stats.ByDate)
 	for i := len(dates) - 1; i >= 0 && i >= len(dates)-14; i-- {
 		fmt.Fprintf(&sb, "| %s | %d |\n", dates[i], stats.ByDate[dates[i]])
+	}
+
+	if insights := stats.Insights; insights != nil {
+		sb.WriteString("\n## Repository Insights\n\n")
+		sb.WriteString("| Metric | Value |\n|--------|-------|\n")
+		fmt.Fprintf(&sb, "| Top author share | %.1f%% |\n", insights.TopAuthorShare)
+		fmt.Fprintf(&sb, "| Bus factor (>=80%%) | %d of %d authors |\n", insights.BusFactor, insights.TotalAuthors)
+		fmt.Fprintf(&sb, "| Merge commits | %d (%.1f%%) |\n", insights.MergeCount, insights.MergeRatio)
+		fmt.Fprintf(&sb, "| Active days / longest gap | %d / %d days |\n", insights.ActiveDays, insights.LongestGapDays)
+		fmt.Fprintf(&sb, "| Last 30d vs prior 30d | %d vs %d (%+.1f%%) |\n",
+			insights.Recent30Days, insights.Previous30Days, insights.ActivityChangePct)
+		if insights.Churn != nil {
+			fmt.Fprintf(&sb, "| Churn | +%d/-%d lines, %d files |\n",
+				insights.Churn.Added, insights.Churn.Deleted, insights.Churn.Files)
+		}
+		for _, branch := range insights.StaleBranches {
+			fmt.Fprintf(&sb, "| Stale: %s | %s (%d days) |\n",
+				escapeMarkdown(branch.Name), branch.LastCommit, branch.DaysStale)
+		}
 	}
 	return strings.TrimSuffix(sb.String(), "\n")
 }
@@ -295,17 +340,35 @@ func (r *StatsRenderer) RenderHTML(stats *models.Stats) string {
 		dateRange = fmt.Sprintf("%s to %s",
 			stats.DateRange.Start.Format("2006-01-02"), stats.DateRange.End.Format("2006-01-02"))
 	}
+	cards := []statsHTMLCard{
+		{"Total Commits", fmt.Sprintf("%d", stats.TotalCommits)},
+		{"Date Range", dateRange},
+		{"Avg Commits/Day", fmt.Sprintf("%.1f", stats.AvgPerDay)},
+		{"Most Active Day", stats.MostActiveDay},
+		{"Most Active Hour", fmt.Sprintf("%02d:00", stats.MostActiveHour)},
+	}
+	if i := stats.Insights; i != nil {
+		cards = append(cards,
+			statsHTMLCard{"Top Author Share", fmt.Sprintf("%.1f%%", i.TopAuthorShare)},
+			statsHTMLCard{"Bus Factor", fmt.Sprintf("%d of %d", i.BusFactor, i.TotalAuthors)},
+			statsHTMLCard{"Merge Commits", fmt.Sprintf("%d (%.1f%%)", i.MergeCount, i.MergeRatio)},
+			statsHTMLCard{"Activity Change (30d)", fmt.Sprintf("%+.1f%%", i.ActivityChangePct)},
+		)
+		if i.Churn != nil {
+			cards = append(cards, statsHTMLCard{"Churn",
+				fmt.Sprintf("+%d/-%d in %d files", i.Churn.Added, i.Churn.Deleted, i.Churn.Files)})
+		}
+		if len(i.StaleBranches) > 0 {
+			cards = append(cards, statsHTMLCard{"Stale Branches",
+				fmt.Sprintf("%d branches", len(i.StaleBranches))})
+		}
+	}
+
 	data := struct {
 		Cards   []statsHTMLCard
 		Authors []*models.AuthorStats
 	}{
-		Cards: []statsHTMLCard{
-			{"Total Commits", fmt.Sprintf("%d", stats.TotalCommits)},
-			{"Date Range", dateRange},
-			{"Avg Commits/Day", fmt.Sprintf("%.1f", stats.AvgPerDay)},
-			{"Most Active Day", stats.MostActiveDay},
-			{"Most Active Hour", fmt.Sprintf("%02d:00", stats.MostActiveHour)},
-		},
+		Cards:   cards,
 		Authors: stats.Authors,
 	}
 	return strings.TrimSuffix(renderHTMLTemplate(statsHTMLTemplate, data), "\n")

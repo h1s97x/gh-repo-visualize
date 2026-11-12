@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/urfave/cli/v2"
 
@@ -21,6 +22,10 @@ func Stats(c *cli.Context) error {
 	format := c.String("format")
 	if err := validateFormat(format, "ascii", "json", "csv", "markdown", "md", "html"); err != nil {
 		return err
+	}
+	staleDays := c.Int("stale-days")
+	if staleDays < 0 {
+		return NewCLIError(ExitInvalidArgs, fmt.Errorf("invalid --stale-days %d: must be >= 0", staleDays))
 	}
 
 	opts := &git.LogOptions{
@@ -50,6 +55,21 @@ func Stats(c *cli.Context) error {
 	stats := models.NewStats()
 	stats.Calculate(commits)
 
+	if staleDays > 0 {
+		branches, err := client.GetStaleBranches(staleDays, time.Now())
+		if err != nil {
+			return WrapGitError(fmt.Errorf("failed to get stale branches: %w", err))
+		}
+		stats.Insights.StaleBranches = branches
+	}
+	if c.Bool("churn") {
+		churn, err := client.GetChurn(opts)
+		if err != nil {
+			return WrapGitError(fmt.Errorf("failed to get churn: %w", err))
+		}
+		stats.Insights.Churn = churn
+	}
+
 	showByAuthor := c.Bool("by-author")
 	showByDay := c.Bool("by-day")
 	renderer := visualize.NewStatsRendererWithColor(flags.ColorEnabled())
@@ -65,7 +85,7 @@ func Stats(c *cli.Context) error {
 	case "html":
 		output = renderer.RenderHTML(stats)
 	default:
-		parts := []string{renderer.Render(stats)}
+		parts := []string{renderer.Render(stats), renderer.RenderInsights(stats)}
 		if showByAuthor || (!showByAuthor && !showByDay) {
 			parts = append(parts, renderer.RenderByAuthor(stats))
 		}
