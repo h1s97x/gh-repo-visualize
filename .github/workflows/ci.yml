@@ -61,8 +61,14 @@ jobs:
       - name: Run tests
         run: go test -v -race -coverprofile=coverage.out ./...
 
-      - name: Coverage summary
-        run: go tool cover -func=coverage.out | tail -1
+      - name: Coverage gate
+        run: |
+          total=$(go tool cover -func=coverage.out | tail -1 | awk '{print $NF}' | tr -d '%')
+          echo "Total coverage: ${total}%"
+          if ! awk -v t="$total" 'BEGIN { exit !(t >= 60) }'; then
+            echo "Coverage is below the 60% gate"
+            exit 1
+          fi
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
