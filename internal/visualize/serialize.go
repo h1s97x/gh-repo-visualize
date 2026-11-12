@@ -130,6 +130,11 @@ func padTo(s string, width int) string {
 	return s + strings.Repeat(" ", width-visible)
 }
 
+// tableRow wraps content in a closed box row: "│ " + padded content + "│".
+func tableRow(content string, width int) string {
+	return "│ " + padRight(content, width-2) + "│"
+}
+
 func centered(s string, width int) string {
 	visible := displayWidth(s)
 	pad := (width - visible) / 2

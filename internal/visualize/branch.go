@@ -51,9 +51,9 @@ func (r *BranchGraphRenderer) Render(graph *models.BranchGraph) string {
 		}
 	}
 
-	sb.WriteString(r.renderBranchSection("Local Branches", localBranches))
+	sb.WriteString(r.renderBranchSection("Local Branches", localBranches, width))
 	sb.WriteString(r.border(width, "├", "┤") + "\n")
-	sb.WriteString(r.renderBranchSection("Remote Branches", remoteBranches))
+	sb.WriteString(r.renderBranchSection("Remote Branches", remoteBranches, width))
 	sb.WriteString(r.border(width, "╰", "╯"))
 
 	return sb.String()
@@ -63,23 +63,23 @@ func (r *BranchGraphRenderer) border(width int, left, right string) string {
 	return r.colors.Border.Render(left) + strings.Repeat("─", width-2) + r.colors.Border.Render(right)
 }
 
-func (r *BranchGraphRenderer) renderBranchSection(title string, branches []*models.Branch) string {
+func (r *BranchGraphRenderer) renderBranchSection(title string, branches []*models.Branch, width int) string {
 	var sb strings.Builder
 
 	sectionTitle := r.colors.Header.Render("  " + title)
 	if !r.colors.Enabled {
 		sectionTitle = "  " + title
 	}
-	sb.WriteString(sectionTitle + "\n")
+	sb.WriteString(tableRow(sectionTitle, width) + "\n")
 
 	if len(branches) == 0 {
-		sb.WriteString("  (none)\n")
+		sb.WriteString(tableRow("  (none)", width) + "\n")
 		return sb.String()
 	}
 
 	for _, branch := range branches {
 		marker := " "
-		name := branch.Name
+		name := truncate(branch.Name, 30)
 		if branch.IsCurrent {
 			marker = "*"
 			if r.colors.Enabled {
@@ -95,9 +95,10 @@ func (r *BranchGraphRenderer) renderBranchSection(title string, branches []*mode
 
 		upstream := ""
 		if branch.Upstream != "" {
-			upstream = " → " + branch.Upstream
+			upstream = " → " + truncate(branch.Upstream, 20)
 		}
-		fmt.Fprintf(&sb, "  %s %s %s%s\n", marker, padTo(name, 30), hash, upstream)
+		line := fmt.Sprintf("  %s %s %s%s", marker, padTo(name, 30), hash, upstream)
+		sb.WriteString(tableRow(line, width) + "\n")
 	}
 	return sb.String()
 }

@@ -44,18 +44,18 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 	border := r.colors.Border.Render("╭") + strings.Repeat("─", width-2) + r.colors.Border.Render("╮")
 	sb.WriteString(border + "\n")
 
-	header := fmt.Sprintf("│ %-10s %-8s %-15s %-12s %s",
-		"Commit", "Author", "", "Date", "Message")
+	header := fmt.Sprintf("%-1s %-7s %-15s %-10s %s",
+		" ", "Commit", "Author", "Date", "Message")
 	if r.colors.Enabled {
 		header = r.colors.Header.Render(header)
 	}
-	sb.WriteString(padRight(header, width) + "│\n")
+	sb.WriteString(tableRow(header, width) + "\n")
 
 	borderMid := r.colors.Border.Render("├") + strings.Repeat("─", width-2) + r.colors.Border.Render("┤")
 	sb.WriteString(borderMid + "\n")
 
 	for _, commit := range commits {
-		sb.WriteString("│ " + r.renderLine(commit) + "\n")
+		sb.WriteString(tableRow(r.renderLine(commit), width) + "\n")
 
 		if len(commit.Parents) > 1 {
 			parentShortHashes := make([]string, len(commit.Parents))
@@ -66,8 +66,8 @@ func (r *GraphRenderer) Render(commits []*models.Commit) string {
 			if !r.colors.Enabled {
 				mergeStyle = lipgloss.NewStyle()
 			}
-			mergeInfo := "│   " + mergeStyle.Render("└─ Merge: ") + strings.Join(parentShortHashes, ", ")
-			sb.WriteString(padRight(mergeInfo, width) + "│\n")
+			mergeInfo := "  " + mergeStyle.Render("└─ Merge: ") + strings.Join(parentShortHashes, ", ")
+			sb.WriteString(tableRow(mergeInfo, width) + "\n")
 		}
 	}
 
@@ -84,7 +84,11 @@ func (r *GraphRenderer) renderLine(commit *models.Commit) string {
 		graph = r.colors.Feat.Render("●")
 	}
 
-	msg := r.colors.GetCommitStyle(commit.Message).Render(models.TruncateMessage(commit.Message, 30))
+	msgWidth := r.options.Width - 41
+	if msgWidth < 12 {
+		msgWidth = 12
+	}
+	msg := r.colors.GetCommitStyle(commit.Message).Render(models.TruncateMessage(commit.Message, msgWidth))
 
 	hashStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
 	if r.colors.Enabled {

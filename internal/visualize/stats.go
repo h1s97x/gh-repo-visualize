@@ -108,10 +108,10 @@ func (r *StatsRenderer) RenderByAuthor(stats *models.Stats) string {
 		}
 		count := countStyle.Render(fmt.Sprintf("%d commits (%s)", author.Commits, author.Percent))
 
-		fmt.Fprintf(&sb, "│   %s %s\n", padTo(name, 24), count)
+		sb.WriteString(tableRow(fmt.Sprintf("  %s %s", padTo(name, 24), count), width) + "\n")
 		bar := r.colors.RenderBar(author.Commits, stats.TotalCommits, 50)
 		if bar != "" {
-			fmt.Fprintf(&sb, "│   %s\n", bar)
+			sb.WriteString(tableRow("  "+bar, width) + "\n")
 		}
 	}
 
@@ -147,7 +147,7 @@ func (r *StatsRenderer) RenderByDay(stats *models.Stats) string {
 	sb.WriteString(r.border(width, "├", "─", "┤") + "\n")
 
 	if maxDays == 0 {
-		fmt.Fprintf(&sb, "│   %-74s │\n", "No commits in this period")
+		sb.WriteString(tableRow("  No commits in this period", width) + "\n")
 	}
 
 	for i := 0; i < maxDays; i++ {
@@ -156,9 +156,10 @@ func (r *StatsRenderer) RenderByDay(stats *models.Stats) string {
 		if !r.colors.Enabled {
 			dateStyle = lipgloss.NewStyle()
 		}
-		fmt.Fprintf(&sb, "│   %s %s\n",
+		line := fmt.Sprintf("  %s %s",
 			dateStyle.Render(day.date),
 			r.colors.RenderBar(day.count, stats.TotalCommits, 30))
+		sb.WriteString(tableRow(line, width) + "\n")
 	}
 
 	sb.WriteString(r.border(width, "╰", "─", "╯"))
