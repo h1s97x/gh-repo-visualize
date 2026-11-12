@@ -1,6 +1,6 @@
 # 路线图与阶段决策
 
-> 决策日期：2026-11-12 · 当前阶段：M1 进行中（M0 仅剩在线安装验收）
+> 决策日期：2026-11-12 · 当前阶段：M1 完成（Gate 待验收）/ M2 待启动
 > 本文件记录产品方向、阶段目标与验收标准；具体实施进度以提交为准。
 
 ## 北极星
@@ -39,7 +39,7 @@
 - [x] M0.5 默认排除 `refs/notes/*`，提供 `--refs` 白名单；按 `refs/remotes/` 前缀区分远端分支
 - [x] M0.6 `encoding/json`、`encoding/csv`、`html/template` 统一输出，加 `schema_version`，补齐 `email`/`parents`/`by_*` 字段
 - [x] M0.7 `runewidth` 显示宽度、rune 截断、短哈希边界保护、`Stats.Calculate` 幂等与确定性
-- [x] M0.8 fixture 仓库 + 表驱动测试、`gofmt`/`vet`/覆盖率门禁（实测覆盖率 75.3%，CI 已启用 60% 硬门槛）
+- [x] M0.8 fixture 仓库 + 表驱动测试、`gofmt`/`vet`/覆盖率门禁（实测覆盖率 75.5%，CI 已启用 60% 硬门槛）
 - [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重（脚本与配置已修；在线安装链路仍需在带 `gh` CLI 的机器上验收）
 
 **Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、覆盖率 ≥60%。
@@ -51,10 +51,10 @@
 - [x] M1.2 `docs/OUTPUT_SCHEMA.md` 契约文档与字段兼容性测试（`schema_version` 固定为 `"1"`，字段只增不删）
 - [x] M1.3 `--baseline <ref>` 差异窗口（`baseline..HEAD`）与 `--check` Conventional Commits 检查（文本/JSON，退出码 7）
 - [x] M1.4 `examples/ci-report.yml`：GitHub Actions / CNB 可用的报告与注解示例
-- [ ] M1.5 流式解析、时间窗口下推、大仓库基准（`stats --limit` 已实现；其余待续）
+- [x] M1.5 流式解析（`scanCommits` / `streamGit`）、时间窗口与 `--limit` 下推、`stats --limit`、解析与真实仓库基准
 
 **Gate**：真实 PR 里自动生成报告，全程无需人工干预。
-**当前进度**：M1.1–M1.4 已完成并本地验证；示例工作流需在目标仓库启用后完成 Gate 验收。
+**当前进度**：M1.1–M1.5 已完成并本地验证；示例工作流需在目标仓库启用后完成 Gate 验收。
 
 ### M2 有洞察
 
@@ -94,4 +94,5 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 | 2026-11-12 | 决策 | 方向 D+B+A 确定，北极星、里程碑与默认假设记录入仓 |
 | 2026-11-12 | M0 | 完成 M0.0–M0.5（过滤/解析/ref 范围/颜色）；补回归测试与 CI gofmt/vet 门禁；修复安装脚本与分发配置 |
 | 2026-11-12 | M0 | 完成 M0.6–M0.8：schema v1 输出契约、标准库序列化与 HTML 自动转义、显示宽度与统计确定性、覆盖率 75.3% 与 60% CI 门禁 |
-| 2026-11-12 | M1 | 完成 M1.1–M1.4：--output/退出码、输出契约文档与兼容性测试、--baseline/--check、CI 报告示例；M1.5 与大仓库基准待续 |
+| 2026-11-12 | M1 | 完成 M1.1–M1.4：--output/退出码、输出契约文档与兼容性测试、--baseline/--check、CI 报告示例 |
+| 2026-11-12 | M1 | 完成 M1.5：git log 流式解析、基准实测（解析约 535 MB/s；200 提交全量 4.2 ms/op、限量 20 条 1.2 ms/op）、CLI 与退出码回归通过；覆盖率 75.5% |

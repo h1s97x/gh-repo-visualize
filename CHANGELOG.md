@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--check` Conventional Commits validation with text/JSON results and exit code 7
 - `stats --limit` to bound large repositories
 - `docs/OUTPUT_SCHEMA.md` (schema v1 contract) and `examples/ci-report.yml`
+- Streaming `git log` parsing (`scanCommits` / `streamGit`), avoiding a full in-memory copy of command output
+- Benchmarks for log parsing and real-repository reads (`go test -bench . ./internal/git`)
 
 ### Fixed
 - `--branch` and `--limit` are no longer ignored when used together
@@ -51,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `by_author` keys now include the author e-mail; `Stats.Calculate` is idempotent and returns authors in a stable order
 - No-data results now exit with code 5 and write the notice to stderr, keeping stdout clean
 - `--check -f json` produces a versioned JSON document with violations
+- `GetCommits` / `GetBranchCommits` now consume git output as a stream; output contracts are unchanged
 
 ### Planned
 - [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard

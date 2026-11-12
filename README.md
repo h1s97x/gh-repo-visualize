@@ -243,6 +243,20 @@ gh repo-visualize --baseline origin/main --check -f json --output check.json
 A ready-to-copy workflow lives in [`examples/ci-report.yml`](examples/ci-report.yml);
 the same two commands work in a CNB pipeline job.
 
+## Performance
+
+`git log` output is consumed as a stream instead of being buffered in full, and
+filters (`--limit`, `--since`, `--until`, `--refs`, `--baseline`) are pushed
+down to Git. To reproduce the benchmarks:
+
+```bash
+go test -run '^$' -bench . -benchmem -benchtime=100ms ./internal/git
+```
+
+On the reference machine, parsing 5,000 records runs at ~535 MB/s; reading all
+200 commits of a synthetic repository takes ~4.2 ms/op, and `--limit 20`
+~1.2 ms/op.
+
 ## Development
 
 ### Prerequisites
