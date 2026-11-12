@@ -1,0 +1,51 @@
+# Example: generate a commit report for a pull request.
+#
+# Copy into .github/workflows/ (or translate the `run` steps into a CNB
+# pipeline job — the CLI itself has no platform dependency) and adjust the
+# base branch. See docs/OUTPUT_SCHEMA.md for exit codes and output contracts.
+name: Commit Report
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Build
+        run: go build -o gh-repo-visualize ./cmd/gh-repo-visualize
+
+      - name: Fetch base branch
+        run: git fetch --no-tags origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+
+      - name: Check commit messages
+        run: |
+          code=0
+          ./gh-repo-visualize --baseline "origin/${{ github.base_ref }}" --check -f json --output check.json || code=$?
+          if [ "$code" -eq 7 ]; then
+            echo "::warning::Commits do not follow Conventional Commits (see check.json)"
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
+
+      - name: Generate commit report
+        run: ./gh-repo-visualize --baseline "origin/${{ github.base_ref }}" -f markdown --output report.md
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: commit-report
+          path: |
+            report.md
+            check.json

@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - RFC 4180 CSV output and auto-escaped HTML using the standard library
 - `First` / `Latest` author dates, deterministic author ordering and fixed tie-breaking
 - Regression tests for parsers, renderers, models and errors, plus a 60% coverage gate in CI
+- `--output/-o` for writing reports to a file with clean stdout/stderr separation
+- Stable exit codes `0/1/2/3/4/5/6/7`, documented in `docs/OUTPUT_SCHEMA.md`
+- `--baseline <ref>` to analyze only `baseline..HEAD` (diff window)
+- `--check` Conventional Commits validation with text/JSON results and exit code 7
+- `stats --limit` to bound large repositories
+- `docs/OUTPUT_SCHEMA.md` (schema v1 contract) and `examples/ci-report.yml`
 
 ### Fixed
 - `--branch` and `--limit` are no longer ignored when used together
@@ -35,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CJK/emoji truncation and column widths no longer corrupt ASCII tables
 - Single-day averages, same-name authors with different e-mails and `First`/`Latest` dates are now correct
 - Renderer output no longer has a stray trailing blank line
+- Unknown `--format` values are rejected instead of silently falling back to ASCII
 
 ### Changed
 - Default range is now "all refs except `refs/notes/*`"; use `--refs` for an explicit list
@@ -42,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - JSON output is now an object with `schema_version` and `commits` (breaking change)
 - `stats -f csv` is now a single `section,key,value` table (breaking change)
 - `by_author` keys now include the author e-mail; `Stats.Calculate` is idempotent and returns authors in a stable order
+- No-data results now exit with code 5 and write the notice to stderr, keeping stdout clean
+- `--check -f json` produces a versioned JSON document with violations
 
 ### Planned
 - [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard

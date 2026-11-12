@@ -1,0 +1,100 @@
+# Output Contract (schema v1)
+
+This document is the stability contract for machine-readable output. It is
+pinned by `internal/visualize/schema_test.go` and `internal/cmd/m1_test.go`.
+
+## General rules
+
+- Data goes to **stdout**, or to the file given by `--output/-o`. Diagnostics
+  and errors go to **stderr** only.
+- Every JSON document has `"schema_version": "1"`. Within major version 1,
+  fields may be **added** but never removed or renamed; type changes require a
+  major version bump.
+- JSON is produced with `encoding/json` (`SetEscapeHTML(false)`), CSV is RFC
+  4180 via `encoding/csv`, HTML is auto-escaped via `html/template`.
+- All outputs end with exactly one newline.
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | Success |
+| 1 | Unclassified error |
+| 2 | Invalid arguments (unknown format, negative limit, invalid ref) |
+| 3 | Not a Git repository |
+| 4 | Git command failed |
+| 5 | Successful query with no data |
+| 6 | Could not write `--output` |
+| 7 | `--check` found Conventional Commits violations |
+
+## `gh repo-visualize -f json`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `schema_version` | string | `"1"` |
+| `commits` | array | Commit records, newest first |
+| `commits[].hash` | string | Full SHA |
+| `commits[].short_hash` | string | Abbreviated SHA |
+| `commits[].author` | string | Author name |
+| `commits[].email` | string | Author e-mail |
+| `commits[].date` | string | `YYYY-MM-DD` |
+| `commits[].message` | string | Commit subject |
+| `commits[].parents` | array of string | Omitted when empty |
+
+## `gh repo-visualize stats -f json`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `schema_version` | string | `"1"` |
+| `total_commits` | integer | |
+| `authors` | array | Sorted by commits desc, then name/email |
+| `authors[].name` / `email` | string | |
+| `authors[].commits` | integer | |
+| `authors[].percent` | string | e.g. `"57.1%"` |
+| `authors[].first` / `latest` | string | `YYYY-MM-DD` |
+| `date_range.start` / `end` | string | RFC 3339 timestamp |
+| `avg_per_day` | number | Calendar-day average |
+| `most_active_day` / `most_active_hour` | string / integer | Deterministic tie-breaking |
+| `by_author` | object | `"Name <email>"` → count |
+| `by_date` | object | `YYYY-MM-DD` → count |
+| `by_day_of_week` / `by_hour` | object | Weekday name / hour → count |
+
+## `gh repo-visualize branch -f json`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `schema_version` | string | `"1"` |
+| `current_branch` | string | |
+| `branches` | array | |
+| `branches[].name` / `hash` / `upstream` | string | |
+| `branches[].is_current` / `is_remote` | boolean | Remote is based on `refs/remotes/` |
+
+## `--check -f json`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `schema_version` | string | `"1"` |
+| `checked` | integer | Commits inspected |
+| `passed` | boolean | |
+| `violations` | array | `{hash, message, reason}` |
+
+## CSV
+
+- `visualize -f csv`: header `Hash,ShortHash,Author,Email,Date,Message,Parents`;
+  parents are joined with `;`.
+- `stats -f csv`: a single `section,key,value` table; sections are `summary`,
+  `author`, `date`, `hour`, `day_of_week`.
+- `branch` has no CSV format (use `tree` or `json`).
+
+## HTML
+
+Both `visualize` and `stats` render complete auto-escaped HTML documents.
+Commit subjects and tooltips, author names and values are escaped by
+`html/template`.
+
+## Compatibility tests
+
+`go test ./internal/visualize ./internal/cmd` verifies the required fields,
+schema version, JSON escaping and exit-code mapping. Any change that removes
+or renames a field must update this document, bump `SchemaVersion`, and adjust
+the tests in the same commit.

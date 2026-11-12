@@ -117,7 +117,7 @@ gh repo-visualize branch -f json
 
 ## Flags
 
-`--color` and `--no-color` are global options and work before or after a subcommand. `NO_COLOR`, `CLICOLOR_FORCE` and `TERM=dumb` are also respected.
+`--color` / `--no-color` are global options and work before or after a subcommand (`NO_COLOR`, `CLICOLOR_FORCE` and `TERM=dumb` are respected). `--output/-o` is shared by all three commands; data goes to that file instead of stdout. See [docs/OUTPUT_SCHEMA.md](docs/OUTPUT_SCHEMA.md) for the output contract and exit codes.
 
 ### `gh repo-visualize`
 
@@ -126,10 +126,13 @@ gh repo-visualize branch -f json
 | `--limit` | `-n` | Number of commits to display (`0` = no limit) | `20` |
 | `--branch` | `-b` | Filter by branch | (all refs except notes) |
 | `--refs` | | Comma-separated refs to include | (all refs except notes) |
+| `--baseline` | | Only commits after this ref (`baseline..HEAD`) | (none) |
 | `--author` | `-a` | Filter by author (case-insensitive regex) | (all authors) |
 | `--since` | | Show commits since this date | (none) |
 | `--until` | | Show commits until this date | (none) |
 | `--format` | `-f` | Output format: `ascii`, `compact`, `json`, `csv`, `markdown`, `html` | `ascii` |
+| `--check` | | Validate Conventional Commits (exit 7 on violations) | `false` |
+| `--output` | `-o` | Write output to a file | stdout |
 
 ### `gh repo-visualize stats`
 
@@ -137,12 +140,15 @@ gh repo-visualize branch -f json
 |------|-------|-------------|---------|
 | `--by-author` | | Show breakdown by author | `false` |
 | `--by-day` | | Show breakdown by day | `false` |
+| `--limit` | `-n` | Number of commits analyzed (`0` = no limit) | `0` |
 | `--branch` | `-b` | Filter by branch | (all refs except notes) |
 | `--refs` | | Comma-separated refs to include | (all refs except notes) |
+| `--baseline` | | Only analyze commits after this ref | (none) |
 | `--author` | `-a` | Filter by author (case-insensitive regex) | (all authors) |
 | `--since` | | Show stats since this date | (none) |
 | `--until` | | Show stats until this date | (none) |
 | `--format` | `-f` | Output format: `ascii`, `json`, `csv`, `markdown`, `html` | `ascii` |
+| `--output` | `-o` | Write output to a file | stdout |
 
 ### `gh repo-visualize branch`
 
@@ -150,6 +156,7 @@ gh repo-visualize branch -f json
 |------|-------|-------------|---------|
 | `--limit` | `-n` | Number of branches to display | `20` |
 | `--format` | `-f` | Output format: `ascii`, `tree`, `json` | `ascii` |
+| `--output` | `-o` | Write output to a file | stdout |
 
 ## Examples
 
@@ -215,7 +222,26 @@ Fields may be added within a major version, but never removed or renamed.
 `date_range`, `avg_per_day`, `most_active_day/hour`, `by_author`, `by_date`,
 `by_day_of_week` and `by_hour`. `branch -f json` exposes `schema_version`,
 `current_branch` and `branches`. CSV output is RFC 4180 compliant (a single
-`section,key,value` table for `stats`), and HTML is auto-escaped.
+`section,key,value` table for `stats`), and HTML is auto-escaped. The full
+contract lives in [docs/OUTPUT_SCHEMA.md](docs/OUTPUT_SCHEMA.md).
+
+## CI Integration
+
+`--output`, `--baseline` and `--check` are designed for pipelines. Data goes to
+stdout (or `--output`), diagnostics go to stderr, and exit codes are stable:
+`0` success, `2` invalid arguments, `3` not a Git repo, `4` git failure,
+`5` no data, `6` write failure, `7` commit-message check failed.
+
+```bash
+# Only commits introduced after the base branch
+gh repo-visualize --baseline origin/main -f markdown --output report.md
+
+# Fail the job on Conventional Commits violations
+gh repo-visualize --baseline origin/main --check -f json --output check.json
+```
+
+A ready-to-copy workflow lives in [`examples/ci-report.yml`](examples/ci-report.yml);
+the same two commands work in a CNB pipeline job.
 
 ## Development
 

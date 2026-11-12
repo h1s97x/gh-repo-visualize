@@ -1,6 +1,6 @@
 # 路线图与阶段决策
 
-> 决策日期：2026-11-12 · 当前阶段：M0 收尾 / M1 待启动
+> 决策日期：2026-11-12 · 当前阶段：M1 进行中（M0 仅剩在线安装验收）
 > 本文件记录产品方向、阶段目标与验收标准；具体实施进度以提交为准。
 
 ## 北极星
@@ -43,17 +43,18 @@
 - [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重（脚本与配置已修；在线安装链路仍需在带 `gh` CLI 的机器上验收）
 
 **Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、覆盖率 ≥60%。
-**当前进度**：M0.0–M0.8 已完成；M0 Gate 除「无 Go 环境的 gh 扩展在线安装验收」外已通过，可启动 M1。
+**当前进度**：M0.0–M0.8 已完成；M0 Gate 除「无 Go 环境的 gh 扩展在线安装验收」外已通过。
 
 ### M1 被机器消费
 
-- [ ] M1.1 `--output <file>`、stdout/stderr 分离、退出码表（0 成功 / 2 参数 / 3 非 Git 仓库 / 4 git 失败 / 5 无数据）
-- [ ] M1.2 schema v1 文档与兼容性测试（字段只增不删）
-- [ ] M1.3 `--since <基线>` 差异窗口、提交规范检查 `--check`
-- [ ] M1.4 GitHub Actions / CNB 流水线示例，产出 Markdown 报告与注解
-- [ ] M1.5 流式解析、时间窗口下推、`stats --limit`、大仓库基准
+- [x] M1.1 `--output <file>`、stdout/stderr 分离、退出码表（0 成功 / 1 未知 / 2 参数 / 3 非 Git 仓库 / 4 git 失败 / 5 无数据 / 6 写文件失败 / 7 提交规范失败）
+- [x] M1.2 `docs/OUTPUT_SCHEMA.md` 契约文档与字段兼容性测试（`schema_version` 固定为 `"1"`，字段只增不删）
+- [x] M1.3 `--baseline <ref>` 差异窗口（`baseline..HEAD`）与 `--check` Conventional Commits 检查（文本/JSON，退出码 7）
+- [x] M1.4 `examples/ci-report.yml`：GitHub Actions / CNB 可用的报告与注解示例
+- [ ] M1.5 流式解析、时间窗口下推、大仓库基准（`stats --limit` 已实现；其余待续）
 
 **Gate**：真实 PR 里自动生成报告，全程无需人工干预。
+**当前进度**：M1.1–M1.4 已完成并本地验证；示例工作流需在目标仓库启用后完成 Gate 验收。
 
 ### M2 有洞察
 
@@ -81,10 +82,10 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 
 ## 风险与止损
 
-- 默认 ref 范围与 JSON/CSV 输出契约变更属 breaking change：已通过 `--refs` 开关、`schema_version: "1"` 与 CHANGELOG 说明；后续字段只增不删，需兼容性测试。
+- 默认 ref 范围与 JSON/CSV 输出契约变更属 breaking change：已通过 `--refs` 开关、`schema_version: "1"`、`docs/OUTPUT_SCHEMA.md` 与 CHANGELOG 说明；后续字段只增不删，需兼容性测试。
 - M0 两周未全绿则冻结新功能。
 - M2.1 列分配两周内不稳定，就先交付 JSON 图数据 + 简化 ASCII，不阻塞 M2.2/M2.3。
-- 安装链路验收需要带 `gh` CLI 的环境。
+- 安装链路与 CI 示例验收需要带 `gh` CLI / 目标仓库的环境。
 
 ## 进度记录
 
@@ -92,4 +93,5 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 |------|------|------|
 | 2026-11-12 | 决策 | 方向 D+B+A 确定，北极星、里程碑与默认假设记录入仓 |
 | 2026-11-12 | M0 | 完成 M0.0–M0.5（过滤/解析/ref 范围/颜色）；补回归测试与 CI gofmt/vet 门禁；修复安装脚本与分发配置 |
-| 2026-11-12 | M0 | 完成 M0.6–M0.8：schema v1 输出契约、标准库序列化与 HTML 自动转义、显示宽度与统计确定性、覆盖率 75.3% 与 60% CI 门禁；M0 Gate 仅剩 gh 在线安装验收 |
+| 2026-11-12 | M0 | 完成 M0.6–M0.8：schema v1 输出契约、标准库序列化与 HTML 自动转义、显示宽度与统计确定性、覆盖率 75.3% 与 60% CI 门禁 |
+| 2026-11-12 | M1 | 完成 M1.1–M1.4：--output/退出码、输出契约文档与兼容性测试、--baseline/--check、CI 报告示例；M1.5 与大仓库基准待续 |
