@@ -15,7 +15,8 @@ clean:
 	rm -rf bin/
 
 install: build
-	cp bin/$(BINARY_NAME) $(GOPATH)/bin/
+	mkdir -p $(shell go env GOPATH)/bin
+	cp bin/$(BINARY_NAME) $(shell go env GOPATH)/bin/
 
 run: build
 	./bin/$(BINARY_NAME)
