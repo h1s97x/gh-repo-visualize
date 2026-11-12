@@ -1,0 +1,93 @@
+# 路线图与阶段决策
+
+> 决策日期：2026-11-12 · 当前阶段：M0「可信」进行中
+> 本文件记录产品方向、阶段目标与验收标准；具体实施进度以提交为准。
+
+## 北极星
+
+**让任何人在 10 秒内理解一个仓库最近发生了什么、谁在推动它、哪里在变慢。**
+
+当前实现停留在「把 `git log` 渲染得好看」（L0 输出层）。下一阶段要上移到 L1 工作流（机器消费）与 L2 洞察（给出结论）；L3 平台化暂缓。渲染格式已有 6 种，缺的不是表达形式，而是可信度与结论。
+
+## 方向决策
+
+| 方向 | 决策 | 理由 |
+|------|------|------|
+| D Graph Core | 采纳（M2） | 把 `Graph`/`Edge`/`GraphRow`/`GetCommitGraph` 接线成真正的 DAG 内核，兑现项目名 `visualize`，把死代码转为差异化资产 |
+| B CI/PR 自动化报告 | 采纳（M1） | 让机器成为第一用户，形成外部反馈闭环；复用已有 JSON/Markdown/HTML 与纯本地、零网络的特性 |
+| A 仓库健康与贡献洞察 | 采纳（M2） | 贡献集中度、停滞分支、活跃度趋势等，复用 `models.Stats` |
+| C 交互式 TUI | 暂缓 | 开发与维护成本高、用户面窄，与 `tig`/`lazygit` 竞争；等 D 完成后仅作为展示层 |
+| E 多仓/组织平台 | 暂缓 | 需要先有稳定契约与真实用户，且与平台内置洞察功能重叠 |
+| AI 叙事层 | 暂缓 | 需要网络与密钥，会破坏当前「本地只读、零依赖」的分发优势 |
+| #8 贡献者榜 | 收编为报告 section | 不新增独立命令；未合并的 `origin/feature/issue-8-leaderboard` 在 M2.4 处理 |
+
+## 默认假设
+
+- 第一真实用户是 **CI 流水线**，不是终端个人用户。
+- `graph` 是核心能力，不是营销词。
+- 保持本地只读、不联网、不引入持久化（M3 再评估）。
+
+## 里程碑
+
+### M0 可信（地基；Gate 未通过前不加新功能）
+
+- [ ] M0.0 文档基线提交：`README.md`、`CHANGELOG.md`、`LICENSE`、`main.go`、`version.go`
+- [ ] M0.1 重构 `GetCommits`：`--all` 与 ref 二选一、`--max-count`、`--` 分隔、ref 校验；`-n<=0` 语义明确（0 不限 / 负数报错）
+- [ ] M0.2 作者过滤改用 `--regexp-ignore-case`
+- [ ] M0.3 颜色参数全局化，抽 `resolveColor`，支持 `NO_COLOR`/`CLICOLOR_FORCE`/`TERM=dumb`
+- [ ] M0.4 Git 输出改 `%x00` NUL 分隔 + 流式解析，显式处理时间戳与时区
+- [ ] M0.5 默认排除 `refs/notes/*`，提供 `--refs` 白名单/开关
+- [ ] M0.6 统一 `encoding/json`、`encoding/csv`、`html/template`，加 `schema_version`，补齐 `email`/`parents`/`by_date`/`by_hour`
+- [ ] M0.7 `runewidth` 宽度、rune 截断、边界保护、`Stats.Calculate` 确定性
+- [ ] M0.8 fixture 仓库 + 表驱动/golden 测试、覆盖率 ≥60%、`gofmt`/`vet`/覆盖率门禁
+- [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重
+
+**Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、无 Go 环境也能完成 gh 扩展安装。
+
+### M1 被机器消费
+
+- [ ] M1.1 `--output <file>`、stdout/stderr 分离、退出码表（0 成功 / 2 参数 / 3 非 Git 仓库 / 4 git 失败 / 5 无数据）
+- [ ] M1.2 schema v1 文档与兼容性测试（字段只增不删）
+- [ ] M1.3 `--since <基线>` 差异窗口、提交规范检查 `--check`
+- [ ] M1.4 GitHub Actions / CNB 流水线示例，产出 Markdown 报告与注解
+- [ ] M1.5 流式解析、时间窗口下推、`stats --limit`、大仓库基准
+
+**Gate**：真实 PR 里自动生成报告，全程无需人工干预。
+
+### M2 有洞察
+
+- [ ] M2.1 Graph Core 接线：列分配算法，输出 ASCII / DOT / JSON 图数据
+- [ ] M2.2 `--numstat` churn、贡献集中度与 bus factor、停滞分支、活跃度趋势、合并模式
+- [ ] M2.3 结论式终端摘要 + HTML 报告（图表）
+- [ ] M2.4 收编 #8 贡献者榜，处理未合并分支
+- [ ] M2.5 清理剩余死代码，`deadcode` 纳入 CI
+
+**Gate**：一条命令能回答「过去 90 天谁在维护、哪些分支停滞了」。
+
+### M3 暂缓
+
+多仓聚合与持久化、AI 摘要、TUI（D 完成后再评估）。
+
+## 明确不做
+
+第 7 种输出格式、TUI、多仓平台/持久化、AI 叙事层、leaderboard 独立命令、新配色主题。
+
+## 顺序与依赖
+
+M0.0 →（M0.1 ∥ M0.2）→（M0.3 ∥ M0.4 ∥ M0.5）→ M0.6 →（M0.7 ∥ M0.8 ∥ M0.9）→ **M0 Gate** → M1.1/M1.2 → M1.3/M1.4/M1.5 → **M1 Gate** →（M2.1 ∥ M2.2）→ M2.3 → M2.4/M2.5。
+
+D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 schema；最多提前到 M1 之后并行，不得早于 M0 Gate。
+
+## 风险与止损
+
+- `--all` 语义变更属 breaking change：必须提供 `--refs` 开关、minor 版本与 CHANGELOG 说明。
+- schema v1 发布后字段只增不删，需兼容性测试。
+- M0 两周未全绿则冻结新功能。
+- M2.1 列分配两周内不稳定，就先交付 JSON 图数据 + 简化 ASCII，不阻塞 M2.2/M2.3。
+- 安装链路验收需要带 `gh` CLI 的环境。
+
+## 进度记录
+
+| 日期 | 阶段 | 进展 |
+|------|------|------|
+| 2026-11-12 | 决策 | 方向 D+B+A 确定，北极星、里程碑与默认假设记录入仓 |
