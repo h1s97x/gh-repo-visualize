@@ -15,10 +15,12 @@
 
 ## Features
 
-- 📊 **Commit Graph Visualization** - Display Git commit history as ASCII art
+- 📊 **Commit List Visualization** - Display Git commit history as an ASCII table
 - 📈 **Commit Statistics** - Analyze commit patterns by author, day, and time
-- 🎨 **Terminal Colors** - Rich color output with multiple color schemes
-- 🔍 **Flexible Filtering** - Filter by branch, author, or limit count (case-insensitive)
+- 🌿 **Branch Overview** - List local and remote branches with the `branch` subcommand
+- 🎨 **Terminal Colors** - Conventional-Commit-based coloring with `--color` / `--no-color`
+- 🔍 **Flexible Filtering** - Filter by branch, author, date range (`--since` / `--until`), or limit count
+- 📤 **Multiple Export Formats** - `ascii`, `compact`, `json`, `csv`, `markdown`, `html`
 - ⚡ **Fast and Lightweight** - Pure Go implementation
 
 ## Installation
@@ -29,15 +31,19 @@
 gh extension install h1s97x/gh-repo-visualize
 ```
 
+The extension is invoked as `gh repo-visualize` (not `gh repo visualize`).
+
 ### Manual Installation
 
 Download the latest release for your platform:
 
 ```bash
-# Linux/macOS
-curl -sL https://github.com/h1s97x/gh-repo-visualize/releases/latest/download/gh-repo-visualize-$(uname -s)-$(uname -m).tar.gz | tar xz
+# Linux (amd64); use linux-arm64, darwin-amd64 or darwin-arm64 for other platforms
+curl -sL https://github.com/h1s97x/gh-repo-visualize/releases/latest/download/gh-repo-visualize-linux-amd64.tar.gz | tar xz
 chmod +x gh-repo-visualize
 sudo mv gh-repo-visualize /usr/local/bin/
+
+# Windows: download gh-repo-visualize-windows-amd64.zip from the release page
 
 # Or using Go
 go install github.com/h1s97x/gh-repo-visualize/cmd/gh-repo-visualize@latest
@@ -49,71 +55,96 @@ go install github.com/h1s97x/gh-repo-visualize/cmd/gh-repo-visualize@latest
 
 ```bash
 # Display commit graph for current repository
-gh repo visualize
+gh repo-visualize
 
 # Limit to last 50 commits
-gh repo visualize -n 50
+gh repo-visualize -n 50
 
 # Show commits from a specific branch
-gh repo visualize -b main
+gh repo-visualize -b main
 
 # Show commits by a specific author
-gh repo visualize -a "John Doe"
+gh repo-visualize -a "John Doe"
+
+# Filter by date range
+gh repo-visualize --since "2 weeks ago" --until yesterday
 
 # Output in different formats
-gh repo visualize -f json     # JSON format
-gh repo visualize -f compact  # Compact one-line format
-gh repo visualize -f ascii    # ASCII art (default)
+gh repo-visualize -f json       # JSON
+gh repo-visualize -f compact    # Compact one-line
+gh repo-visualize -f csv        # CSV
+gh repo-visualize -f markdown   # Markdown table
+gh repo-visualize -f html       # HTML page
+gh repo-visualize -f ascii      # ASCII art (default)
 
 # Color output (auto-detected in terminal)
-gh repo visualize --color     # Force enable colors
-gh repo visualize --no-color  # Disable colors
+gh repo-visualize --color       # Force enable colors
+gh repo-visualize --no-color    # Disable colors
 ```
 
 ### Show Commit Statistics
 
 ```bash
 # Display commit statistics
-gh repo visualize stats
+gh repo-visualize stats
 
-# Show breakdown by author
-gh repo visualize stats --by-author
+# Show breakdown by author / by day
+gh repo-visualize stats --by-author
+gh repo-visualize stats --by-day
 
-# Show breakdown by day
-gh repo visualize stats --by-day
+# Output in different formats
+gh repo-visualize stats -f json
+gh repo-visualize stats -f csv
+gh repo-visualize stats -f markdown
+gh repo-visualize stats -f html
 
-# Output as JSON
-gh repo visualize stats -f json
+# --color / --no-color are global options: place them before the subcommand
+gh repo-visualize --color stats
+gh repo-visualize --no-color stats
+```
 
-# Color output
-gh repo visualize stats --color     # Force enable colors
-gh repo visualize stats --no-color  # Disable colors
+### Show Branches
+
+```bash
+gh repo-visualize branch
+gh repo-visualize branch -n 10
+gh repo-visualize branch -f tree
+gh repo-visualize branch -f json
 ```
 
 ## Flags
 
-### `gh repo visualize`
+`--color` and `--no-color` are global options and must be placed **before** any subcommand.
+
+### `gh repo-visualize`
 
 | Flag | Alias | Description | Default |
 |------|-------|-------------|---------|
 | `--limit` | `-n` | Number of commits to display | `20` |
-| `--branch` | `-b` | Filter by branch | (all branches) |
-| `--author` | `-a` | Filter by author (case-insensitive) | (all authors) |
-| `--format` | `-f` | Output format: `ascii`, `compact`, `json` | `ascii` |
-| `--color` | | Enable colored output | auto-detect |
-| `--no-color` | | Disable colored output | auto-detect |
+| `--branch` | `-b` | Filter by branch | (all refs) |
+| `--author` | `-a` | Filter by author (Git regex) | (all authors) |
+| `--since` | | Show commits since this date | (none) |
+| `--until` | | Show commits until this date | (none) |
+| `--format` | `-f` | Output format: `ascii`, `compact`, `json`, `csv`, `markdown`, `html` | `ascii` |
 
-### `gh repo visualize stats`
+### `gh repo-visualize stats`
 
 | Flag | Alias | Description | Default |
 |------|-------|-------------|---------|
 | `--by-author` | | Show breakdown by author | `false` |
 | `--by-day` | | Show breakdown by day | `false` |
-| `--branch` | `-b` | Filter by branch | (all branches) |
-| `--author` | `-a` | Filter by author (case-insensitive) | (all authors) |
-| `--format` | `-f` | Output format: `ascii`, `json` | `ascii` |
-| `--color` | | Enable colored output | auto-detect |
-| `--no-color` | | Disable colored output | auto-detect |
+| `--branch` | `-b` | Filter by branch | (all refs) |
+| `--author` | `-a` | Filter by author (Git regex) | (all authors) |
+| `--since` | | Show stats since this date | (none) |
+| `--until` | | Show stats until this date | (none) |
+| `--format` | `-f` | Output format: `ascii`, `json`, `csv`, `markdown`, `html` | `ascii` |
+
+### `gh repo-visualize branch`
+
+| Flag | Alias | Description | Default |
+|------|-------|-------------|---------|
+| `--limit` | `-n` | Number of branches to display | `20` |
+| `--format` | `-f` | Output format: `ascii`, `tree`, `json` | `ascii` |
 
 ## Examples
 
@@ -215,10 +246,13 @@ gh-repo-visualize/
 
 We're always looking to improve! Check out our planned features:
 
-- [#5](https://github.com/h1s97x/gh-repo-visualize/issues/5) - Branch graph visualization
-- [#6](https://github.com/h1s97x/gh-repo-visualize/issues/6) - Date range filtering (--since/--until)
-- [#7](https://github.com/h1s97x/gh-repo-visualize/issues/7) - Export to CSV, Markdown, HTML
 - [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard
+
+Already delivered (see [CHANGELOG](CHANGELOG.md)):
+
+- [#5](https://github.com/h1s97x/gh-repo-visualize/issues/5) - Branch overview command
+- [#6](https://github.com/h1s97x/gh-repo-visualize/issues/6) - Date range filtering (`--since` / `--until`)
+- [#7](https://github.com/h1s97x/gh-repo-visualize/issues/7) - Export to CSV, Markdown, HTML
 
 ## Contributing
 
@@ -232,9 +266,9 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License © 2026 h1s97x - see [LICENSE](LICENSE) for details.
 
 ## Acknowledgments
 
-- Built with [urfave/cli](https://github.com/urfave/cli)
+- Built with [urfave/cli](https://github.com/urfave/cli) and [lipgloss](https://github.com/charmbracelet/lipgloss)
 - Inspired by `git log --graph`

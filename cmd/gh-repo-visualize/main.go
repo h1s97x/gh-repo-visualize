@@ -20,25 +20,25 @@ func main() {
 
 Examples:
    # Show commit graph for current repo
-   gh repo visualize
+   gh repo-visualize
 
    # Show last 50 commits
-   gh repo visualize -n 50
+   gh repo-visualize -n 50
 
    # Show commits from a specific branch
-   gh repo visualize -b main
+   gh repo-visualize -b main
 
    # Show commits by a specific author
-   gh repo visualize -a "John Doe"
+   gh repo-visualize -a "John Doe"
 
    # Output as JSON
-   gh repo visualize -f json
+   gh repo-visualize -f json
 
    # Show commit statistics
-   gh repo visualize stats
+   gh repo-visualize stats
 
    # Show stats by author
-   gh repo visualize stats --by-author`,
+   gh repo-visualize stats --by-author`,
 		// Global flags for default action
 		Flags:  flags.VisualizeFlags(),
 		Action: internal_cmd.Visualize,

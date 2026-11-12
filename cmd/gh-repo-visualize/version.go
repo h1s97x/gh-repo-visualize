@@ -2,7 +2,7 @@ package main
 
 import "fmt"
 
-// Version is the current version of gh-follow
+// Version is the current version of gh-repo-visualize
 // This is set at build time via ldflags
 var Version = "1.0.0"
 
