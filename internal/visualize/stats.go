@@ -253,6 +253,13 @@ func sortedKeys(m map[string]int) []string {
 func (r *StatsRenderer) RenderMarkdown(stats *models.Stats) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "# Commit Statistics\n\n**Total Commits:** %d\n\n", stats.TotalCommits)
+	if lines := verdictLines(stats.Insights); len(lines) > 0 {
+		sb.WriteString("## Verdict\n\n")
+		for _, line := range lines {
+			fmt.Fprintf(&sb, "- %s\n", escapeMarkdown(line))
+		}
+		sb.WriteString("\n")
+	}
 	if stats.DateRange != nil {
 		fmt.Fprintf(&sb, "**Date Range:** %s to %s\n\n",
 			stats.DateRange.Start.Format("2006-01-02"), stats.DateRange.End.Format("2006-01-02"))
@@ -312,13 +319,32 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 table { border-collapse: collapse; width: 100%; margin-bottom: 30px; }
 th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
 th { background-color: #f4f4f4; }
+.verdict { background: #fff8e6; border-left: 4px solid #d29922; padding: 12px 20px; margin-bottom: 30px; }
+.verdict ul { margin: 0; padding-left: 20px; }
+.chart { margin-bottom: 30px; }
+.chart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.chart-label { width: 180px; font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-bar { height: 14px; background: #2da44e; border-radius: 3px; min-width: 2px; }
+.chart-bar.author { background: #0969da; }
+.chart-value { width: 50px; text-align: right; }
 </style>
 </head>
 <body>
 <h1>Commit Statistics</h1>
+{{if .Verdict}}<div class="verdict"><ul>
+{{range .Verdict}}<li>{{.}}</li>
+{{end}}</ul></div>{{end}}
 <div class="stats">
 {{range .Cards}}<div class="stat-card"><div>{{.Label}}</div><div class="stat-value">{{.Value}}</div></div>
 {{end}}</div>
+{{if .Weekly}}<h2>Commits by Week</h2>
+<div class="chart">
+{{range .Weekly}}<div class="chart-row"><span class="chart-label">{{.Label}}</span><div class="chart-bar" style="width: {{.Width}}%"></div><span class="chart-value">{{.Count}}</span></div>
+{{end}}</div>{{end}}
+{{if .Contributors}}<h2>Top Contributors</h2>
+<div class="chart">
+{{range .Contributors}}<div class="chart-row"><span class="chart-label">{{.Label}}</span><div class="chart-bar author" style="width: {{.Width}}%"></div><span class="chart-value">{{.Count}}</span></div>
+{{end}}</div>{{end}}
 <h2>Commits by Author</h2>
 <table><thead><tr><th>Author</th><th>Email</th><th>Commits</th><th>Percentage</th></tr></thead>
 <tbody>
@@ -364,12 +390,23 @@ func (r *StatsRenderer) RenderHTML(stats *models.Stats) string {
 		}
 	}
 
+	var weekly []chartBar
+	if stats.Insights != nil {
+		weekly = weeklyBars(stats.Insights.Weekly)
+	}
+
 	data := struct {
-		Cards   []statsHTMLCard
-		Authors []*models.AuthorStats
+		Cards        []statsHTMLCard
+		Verdict      []string
+		Weekly       []chartBar
+		Contributors []chartBar
+		Authors      []*models.AuthorStats
 	}{
-		Cards:   cards,
-		Authors: stats.Authors,
+		Cards:        cards,
+		Verdict:      verdictLines(stats.Insights),
+		Weekly:       weekly,
+		Contributors: contributorBars(stats.Authors),
+		Authors:      stats.Authors,
 	}
 	return strings.TrimSuffix(renderHTMLTemplate(statsHTMLTemplate, data), "\n")
 }

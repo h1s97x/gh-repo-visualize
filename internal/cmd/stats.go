@@ -85,7 +85,11 @@ func Stats(c *cli.Context) error {
 	case "html":
 		output = renderer.RenderHTML(stats)
 	default:
-		parts := []string{renderer.Render(stats), renderer.RenderInsights(stats)}
+		parts := []string{}
+		if verdict := renderer.RenderVerdict(stats); verdict != "" {
+			parts = append(parts, verdict)
+		}
+		parts = append(parts, renderer.Render(stats), renderer.RenderInsights(stats))
 		if showByAuthor || (!showByAuthor && !showByDay) {
 			parts = append(parts, renderer.RenderByAuthor(stats))
 		}
