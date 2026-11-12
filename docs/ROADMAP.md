@@ -1,6 +1,6 @@
 # 路线图与阶段决策
 
-> 决策日期：2026-11-12 · 当前阶段：M2 进行中（M2.1、M2.2 已完成）
+> 决策日期：2026-11-12 · 当前阶段：M2 收尾（M2.1–M2.4 完成，M2.5 待续）
 > 本文件记录产品方向、阶段目标与验收标准；具体实施进度以提交为准。
 
 ## 北极星
@@ -13,13 +13,13 @@
 
 | 方向 | 决策 | 理由 |
 |------|------|------|
-| D Graph Core | 采纳（M2.1 已交付） | 把 `Graph`/`Edge`/`GraphRow`/`GetCommitGraph` 接线成真正的 DAG 内核，兑现项目名 `visualize`，把死代码转为差异化资产 |
+| D Graph Core | 采纳（M2.1 已交付） | 把提交历史接成真正的 DAG 内核，兑现项目名 `visualize` |
 | B CI/PR 自动化报告 | 采纳（M1） | 让机器成为第一用户，形成外部反馈闭环；复用已有 JSON/Markdown/HTML 与纯本地、零网络的特性 |
-| A 仓库健康与贡献洞察 | 采纳（M2.2 已交付） | 贡献集中度、停滞分支、活跃度趋势等，复用 `models.Stats` |
+| A 仓库健康与贡献洞察 | 采纳（M2.2、M2.3、M2.4 已交付） | 贡献集中度、停滞分支、活跃度趋势与结论式摘要 |
 | C 交互式 TUI | 暂缓 | 开发与维护成本高、用户面窄，与 `tig`/`lazygit` 竞争；等 D 完成后仅作为展示层 |
 | E 多仓/组织平台 | 暂缓 | 需要先有稳定契约与真实用户，且与平台内置洞察功能重叠 |
 | AI 叙事层 | 暂缓 | 需要网络与密钥，会破坏当前「本地只读、零依赖」的分发优势 |
-| #8 贡献者榜 | 收编为报告 section | 不新增独立命令；未合并的 `origin/feature/issue-8-leaderboard` 在 M2.4 处理 |
+| #8 贡献者榜 | 已收编为内置 section（M2.4） | 不新增独立命令；未合并的 `origin/feature/issue-8-leaderboard` 保留为历史参考，功能已由 Top Contributors 图表与按作者统计覆盖，无需合并 |
 
 ## 默认假设
 
@@ -39,7 +39,7 @@
 - [x] M0.5 默认排除 `refs/notes/*`，提供 `--refs` 白名单；按 `refs/remotes/` 前缀区分远端分支
 - [x] M0.6 `encoding/json`、`encoding/csv`、`html/template` 统一输出，加 `schema_version`，补齐 `email`/`parents`/`by_*` 字段
 - [x] M0.7 `runewidth` 显示宽度、rune 截断、短哈希边界保护、`Stats.Calculate` 幂等与确定性
-- [x] M0.8 fixture 仓库 + 表驱动测试、`gofmt`/`vet`/覆盖率门禁（实测覆盖率 78.1%，CI 已启用 60% 硬门槛）
+- [x] M0.8 fixture 仓库 + 表驱动测试、`gofmt`/`vet`/覆盖率门禁（实测覆盖率 79.0%，CI 已启用 60% 硬门槛）
 - [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重（脚本与配置已修；在线安装链路仍需在带 `gh` CLI 的机器上验收）
 
 **Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、覆盖率 ≥60%。
@@ -60,12 +60,12 @@
 
 - [x] M2.1 Graph Core：`--graph` 模式、列分配（首父继承车道、合并父开新道）、简化 ASCII DAG、Graphviz DOT 与 schema v1 图数据 JSON；同时修复三张 ASCII 表格的边框闭合与列对齐
 - [x] M2.2 洞察指标：贡献集中度 / bus factor / 合并比例 / 30 天活跃度对比与周桶 / 活跃天数与最长间隔；`--stale-days` 停滞分支、`--churn`（`--numstat`）增删行与文件数；五种输出格式统一呈现
-- [ ] M2.3 结论式终端摘要 + HTML 报告（图表）
-- [ ] M2.4 收编 #8 贡献者榜，处理未合并分支
-- [ ] M2.5 清理剩余死代码，`deadcode` 纳入 CI
+- [x] M2.3 结论式 Verdict：确定性风险判断（单点所有权、活跃升降、停滞分支、长间隔、churn、合并密度），终端与 Markdown 报告置顶；HTML 报告加 CSS-only 周趋势与贡献者图表（无 JS / 外部资源）
+- [x] M2.4 #8 贡献者榜以内建 Top Contributors section 落地（不新增独立命令），远端实验分支保留为历史参考
+- [ ] M2.5 清理剩余死代码（`Graph`/`Edge`/`CommitList` 等预留 API），`deadcode` 纳入 CI
 
 **Gate**：一条命令能回答「过去 90 天谁在维护、哪些分支停滞了」。
-**当前进度**：指标已可回答该问题，但结论式自然语言摘要与 HTML 图表（M2.3）尚未做。
+**当前进度**：已达成——`stats` 首屏 Verdict 直接给出结论，指标与图表提供支撑；仅剩 M2.5 工程清理。
 
 ### M3 暂缓
 
@@ -87,6 +87,7 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 - M0 两周未全绿则冻结新功能。
 - M2.1 采用简化列分配（车道不复用、无复杂跨行连线），符合止损条款「先交付 JSON 图数据 + 简化 ASCII」；若后续需要完整 `git log --graph` 级别拓扑，再单独迭代。
 - 洞察趋势以「最新提交」为基准而非当前时间，保证同一仓库重复运行结果一致；`--stale-days` 使用当前时间，属于唯一例外。
+- Verdict 只在数据可用时给出判断：未启用 `--stale-days` / `--churn` 时不会声称「无停滞或 churn 风险」。
 - 安装链路与 CI 示例验收需要带 `gh` CLI / 目标仓库的环境。
 
 ## 进度记录
@@ -99,4 +100,5 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 | 2026-11-12 | M1 | 完成 M1.1–M1.4：--output/退出码、输出契约文档与兼容性测试、--baseline/--check、CI 报告示例 |
 | 2026-11-12 | M1 | 完成 M1.5：git log 流式解析、基准实测（解析约 535 MB/s；200 提交全量 4.2 ms/op、限量 20 条 1.2 ms/op）、CLI 与退出码回归通过 |
 | 2026-11-12 | M2 | 修复三张 ASCII 表格的边框闭合、表头列对齐与长分支名溢出；完成 M2.1 Graph Core（--graph / --graph-format ascii\|dot\|json、列分配、合并车道、schema v1 图数据） |
-| 2026-11-12 | M2 | 完成 M2.2 洞察层：集中度/bus factor/趋势/合并比例、--stale-days、--churn，五种格式统一呈现；覆盖率 78.1%，实测 10 提交窗口 churn +2237/-184 行、6 条停滞分支 |
+| 2026-11-12 | M2 | 完成 M2.2 洞察层：集中度/bus factor/趋势/合并比例、--stale-days、--churn，五种格式统一呈现；实测 10 提交窗口 churn +2237/-184 行、6 条停滞分支 |
+| 2026-11-12 | M2 | 完成 M2.3 Verdict 结论段与 HTML CSS 图表、M2.4 内置贡献者榜；M2 Gate 已达成，覆盖率 79.0%；仅剩 M2.5 死代码清理 |

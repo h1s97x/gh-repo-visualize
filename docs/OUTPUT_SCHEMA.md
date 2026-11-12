@@ -131,6 +131,10 @@ Both `visualize` and `stats` render complete auto-escaped HTML documents.
 Commit subjects and tooltips, author names and values are escaped by
 `html/template`.
 
+HTML and Markdown reports additionally include a human-readable Verdict
+section. It is presentation only and not part of the machine-readable JSON/CSV
+contract.
+
 ## Compatibility tests
 
 `go test ./internal/visualize ./internal/cmd` verifies the required fields,

@@ -264,6 +264,18 @@ gh repo-visualize --baseline origin/main --check -f json --output check.json
 A ready-to-copy workflow lives in [`examples/ci-report.yml`](examples/ci-report.yml);
 the same two commands work in a CNB pipeline job.
 
+## Reports
+
+`stats` starts with a **Verdict** block that turns the metrics into short
+conclusions — concentration risk, activity trend, stale branches, churn and
+long gaps. The same conclusions appear at the top of Markdown reports.
+`-f html` adds CSS-only weekly-activity and top-contributor charts plus a
+verdict panel, with no JavaScript or external assets.
+
+```bash
+gh repo-visualize stats --churn --stale-days 90 -f html --output report.html
+```
+
 ## Performance
 
 `git log` output is consumed as a stream instead of being buffered in full, and

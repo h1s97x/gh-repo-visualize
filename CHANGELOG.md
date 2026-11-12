@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `stats` insights: contributor concentration, bus factor, merge ratio, 30-day activity comparison with weekly buckets, active days and longest gap
 - `--stale-days N` for stale branches and `--churn` (`git log --numstat`) for added/deleted lines and touched files
 - Insights rendered in ASCII, CSV, Markdown, HTML and JSON outputs
+- `stats` Verdict: deterministic conclusions (concentration risk, activity trend, stale branches, churn, long gaps) at the top of terminal and Markdown reports
+- HTML report: CSS-only weekly-activity and top-contributor charts plus a verdict panel (no JavaScript or external assets)
+- [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) leaderboard delivered as a built-in Top Contributors section rather than a separate command
 
 ### Fixed
 - `--branch` and `--limit` are no longer ignored when used together
@@ -60,9 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--check -f json` produces a versioned JSON document with violations
 - `GetCommits` / `GetBranchCommits` now consume git output as a stream; output contracts are unchanged
 - `git log` argument construction is shared between commit and churn queries via `buildLogArgs`
-
-### Planned
-- [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard
 
 ## [1.0.0] - 2026-03-25
 
