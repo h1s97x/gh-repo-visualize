@@ -63,7 +63,10 @@ gh repo-visualize -n 50
 # Show commits from a specific branch
 gh repo-visualize -b main
 
-# Show commits by a specific author
+# Restrict the ref set explicitly (default: all refs except Git notes)
+gh repo-visualize --refs main,origin/main
+
+# Show commits by a specific author (case-insensitive)
 gh repo-visualize -a "John Doe"
 
 # Filter by date range
@@ -98,8 +101,8 @@ gh repo-visualize stats -f csv
 gh repo-visualize stats -f markdown
 gh repo-visualize stats -f html
 
-# --color / --no-color are global options: place them before the subcommand
-gh repo-visualize --color stats
+# --color / --no-color work before or after the subcommand
+gh repo-visualize stats --color
 gh repo-visualize --no-color stats
 ```
 
@@ -114,15 +117,16 @@ gh repo-visualize branch -f json
 
 ## Flags
 
-`--color` and `--no-color` are global options and must be placed **before** any subcommand.
+`--color` and `--no-color` are global options and work before or after a subcommand. `NO_COLOR`, `CLICOLOR_FORCE` and `TERM=dumb` are also respected.
 
 ### `gh repo-visualize`
 
 | Flag | Alias | Description | Default |
 |------|-------|-------------|---------|
-| `--limit` | `-n` | Number of commits to display | `20` |
-| `--branch` | `-b` | Filter by branch | (all refs) |
-| `--author` | `-a` | Filter by author (Git regex) | (all authors) |
+| `--limit` | `-n` | Number of commits to display (`0` = no limit) | `20` |
+| `--branch` | `-b` | Filter by branch | (all refs except notes) |
+| `--refs` | | Comma-separated refs to include | (all refs except notes) |
+| `--author` | `-a` | Filter by author (case-insensitive regex) | (all authors) |
 | `--since` | | Show commits since this date | (none) |
 | `--until` | | Show commits until this date | (none) |
 | `--format` | `-f` | Output format: `ascii`, `compact`, `json`, `csv`, `markdown`, `html` | `ascii` |
@@ -133,8 +137,9 @@ gh repo-visualize branch -f json
 |------|-------|-------------|---------|
 | `--by-author` | | Show breakdown by author | `false` |
 | `--by-day` | | Show breakdown by day | `false` |
-| `--branch` | `-b` | Filter by branch | (all refs) |
-| `--author` | `-a` | Filter by author (Git regex) | (all authors) |
+| `--branch` | `-b` | Filter by branch | (all refs except notes) |
+| `--refs` | | Comma-separated refs to include | (all refs except notes) |
+| `--author` | `-a` | Filter by author (case-insensitive regex) | (all authors) |
 | `--since` | | Show stats since this date | (none) |
 | `--until` | | Show stats until this date | (none) |
 | `--format` | `-f` | Output format: `ascii`, `json`, `csv`, `markdown`, `html` | `ascii` |

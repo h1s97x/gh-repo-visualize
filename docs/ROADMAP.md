@@ -31,18 +31,19 @@
 
 ### M0 可信（地基；Gate 未通过前不加新功能）
 
-- [ ] M0.0 文档基线提交：`README.md`、`CHANGELOG.md`、`LICENSE`、`main.go`、`version.go`
-- [ ] M0.1 重构 `GetCommits`：`--all` 与 ref 二选一、`--max-count`、`--` 分隔、ref 校验；`-n<=0` 语义明确（0 不限 / 负数报错）
-- [ ] M0.2 作者过滤改用 `--regexp-ignore-case`
-- [ ] M0.3 颜色参数全局化，抽 `resolveColor`，支持 `NO_COLOR`/`CLICOLOR_FORCE`/`TERM=dumb`
-- [ ] M0.4 Git 输出改 `%x00` NUL 分隔 + 流式解析，显式处理时间戳与时区
-- [ ] M0.5 默认排除 `refs/notes/*`，提供 `--refs` 白名单/开关
+- [x] M0.0 文档基线提交：`README.md`、`CHANGELOG.md`、`LICENSE`、`main.go`、`version.go`
+- [x] M0.1 重构 `GetCommits`：`--all` 与 ref 二选一、`--max-count`、`--` 分隔、ref 校验；`-n<=0` 语义明确（0 不限 / 负数报错）
+- [x] M0.2 作者过滤改用 `--regexp-ignore-case`
+- [x] M0.3 颜色参数全局化，抽 `flags.ColorEnabled`，支持 `NO_COLOR`/`CLICOLOR_FORCE`/`TERM=dumb`，无颜色时进度条仍显示
+- [x] M0.4 Git 输出改 NUL 分隔 + 逐行解析，显式处理时间戳；`for-each-ref` 改用 `%00`
+- [x] M0.5 默认排除 `refs/notes/*`，提供 `--refs` 白名单；按 `refs/remotes/` 前缀区分远端分支
 - [ ] M0.6 统一 `encoding/json`、`encoding/csv`、`html/template`，加 `schema_version`，补齐 `email`/`parents`/`by_date`/`by_hour`
 - [ ] M0.7 `runewidth` 宽度、rune 截断、边界保护、`Stats.Calculate` 确定性
-- [ ] M0.8 fixture 仓库 + 表驱动/golden 测试、覆盖率 ≥60%、`gofmt`/`vet`/覆盖率门禁
-- [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重
+- [ ] M0.8 fixture 仓库 + 表驱动/golden 测试、覆盖率 ≥60%、`gofmt`/`vet`/覆盖率门禁（回归测试与 gofmt/vet 门禁已补，覆盖率现为 13.6%，门槛待 M0.6/M0.7 测试补齐后启用）
+- [ ] M0.9 安装脚本归档名/`checksums.txt`/参数转发、Makefile `go env GOPATH`、ldflags、CI release 去重（脚本与配置已修，安装链路需带 `gh` CLI 的环境验收）
 
 **Gate**：命令矩阵正确、CI 全绿、JSON schema 稳定、无 Go 环境也能完成 gh 扩展安装。
+**当前进度**：M0.0–M0.5 已完成；M0.8/M0.9 部分完成；M0.6/M0.7 待续。
 
 ### M1 被机器消费
 
@@ -80,7 +81,7 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 
 ## 风险与止损
 
-- `--all` 语义变更属 breaking change：必须提供 `--refs` 开关、minor 版本与 CHANGELOG 说明。
+- 默认 ref 范围变更属 breaking change：提供 `--refs` 开关、minor 版本与 CHANGELOG 说明。
 - schema v1 发布后字段只增不删，需兼容性测试。
 - M0 两周未全绿则冻结新功能。
 - M2.1 列分配两周内不稳定，就先交付 JSON 图数据 + 简化 ASCII，不阻塞 M2.2/M2.3。
@@ -91,3 +92,4 @@ D 放在 M2 是因为 Graph Core 依赖 M0 的可信 ref 范围与 M1 的稳定 
 | 日期 | 阶段 | 进展 |
 |------|------|------|
 | 2026-11-12 | 决策 | 方向 D+B+A 确定，北极星、里程碑与默认假设记录入仓 |
+| 2026-11-12 | M0 | 完成 M0.0–M0.5（过滤/解析/ref 范围/颜色）；补回归测试与 CI gofmt/vet 门禁；修复安装脚本与分发配置；M0.6/M0.7 与覆盖率门槛待续 |

@@ -12,10 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `branch` subcommand with `ascii`, `tree` and `json` output ([#5](https://github.com/h1s97x/gh-repo-visualize/issues/5))
 - `--since` / `--until` date range filtering for the default command and `stats` ([#6](https://github.com/h1s97x/gh-repo-visualize/issues/6))
 - CSV, Markdown and HTML export formats ([#7](https://github.com/h1s97x/gh-repo-visualize/issues/7))
+- `--refs` whitelist and Git notes exclusion for a stable ref range
+- `NO_COLOR`, `CLICOLOR_FORCE` and `TERM=dumb` support
+- Regression tests backed by temporary Git repositories
 
-### Known Issues
-- Author filtering ([#1](https://github.com/h1s97x/gh-repo-visualize/issues/1)) is still case-sensitive: the current `--author=(?i)<name>` expression is not a valid Git ERE and matches nothing.
-- `--branch` / `--limit` are ignored when used together; see the issue tracker for details.
+### Fixed
+- `--branch` and `--limit` are no longer ignored when used together
+- Author filtering is now genuinely case-insensitive (`--regexp-ignore-case` instead of an invalid `(?i)` prefix) ([#1](https://github.com/h1s97x/gh-repo-visualize/issues/1))
+- `stats --color`, `branch --color` and `--no-color` no longer fail with "flag provided but not defined"
+- Commit records with `|`, backslashes, quotes, CR or CJK characters no longer corrupt parsing
+- Default `--all` no longer counts Git notes metadata commits
+- Progress bars remain visible without colors, and `--no-color` leaves no ANSI codes behind
+- Unknown branches and negative `--limit` are rejected instead of silently ignored
+- gh extension installer: correct archive binary name, checksum verification, Windows zip and argument forwarding on first run
+
+### Changed
+- Default range is now "all refs except `refs/notes/*`"; use `--refs` for an explicit list
+- `--color` / `--no-color` are global options that work before or after a subcommand
 
 ### Planned
 - [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard
