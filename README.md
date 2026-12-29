@@ -21,6 +21,9 @@
 - 🎨 **Terminal Colors** - Conventional-Commit-based coloring with `--color` / `--no-color`
 - 🔍 **Flexible Filtering** - Filter by branch, author, date range (`--since` / `--until`), or limit count
 - 📤 **Multiple Export Formats** - `ascii`, `compact`, `json`, `csv`, `markdown`, `html`
+- 🕸️ **Commit Graph (DAG)** - `--graph` with ASCII lanes, Graphviz DOT, and schema v1 JSON
+- 🔬 **Insights & Verdict** - Churn, stale branches, contributor concentration, bus factor, activity trend, and deterministic conclusions
+- ✅ **CI-friendly Checks** - `--output`, `--baseline`, `--check`, and stable exit codes
 - ⚡ **Fast and Lightweight** - Pure Go implementation
 
 ## Installation
@@ -282,9 +285,11 @@ gh repo-visualize stats --churn --stale-days 90 -f html --output report.html
 
 ## Performance
 
-`git log` output is consumed as a stream instead of being buffered in full, and
-filters (`--limit`, `--since`, `--until`, `--refs`, `--baseline`) are pushed
-down to Git. To reproduce the benchmarks:
+Commit-list and `stats` scans consume `git log` output as a stream instead of
+buffering it in full; the `--churn` pass (`git log --numstat`) and branch
+metadata are still read via buffered commands. Filters (`--limit`, `--since`,
+`--until`, `--refs`, `--baseline`) are pushed down to Git. To reproduce the
+benchmarks:
 
 ```bash
 go test -run '^$' -bench . -benchmem -benchtime=100ms ./internal/git
