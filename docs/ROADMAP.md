@@ -114,7 +114,7 @@ git fetch origin && git status -sb   # main 应与 origin/main 同步
 待办（与会话 todo 一致，全部未开始）：
 
 1. **M2.5** 用 `go run golang.org/x/tools/cmd/deadcode@v0.24.0 ./...` 列出并清理预留死代码（`Graph`/`Edge`/`GraphRow`/`CommitList`/`GetCommitGraph` 等），同步删除对应测试。
-2. **M2.5** 在 `.github/workflows/ci.yml` 加 `deadcode` 门禁，维持覆盖率 ≥60%（当前 79.0%）。
+2. **M2.5** 在 CNB `.cnb.yml` 的 `lint` 加 `deadcode` 门禁，维持覆盖率 ≥60%（当前 79.0%）。
 3. **M0.9** 在带 `gh` CLI 的环境验收 `gh extension install` 与首次调用的参数转发。
 4. **M1 Gate** 在目标仓库启用 `examples/ci-report.yml`，验证真实 PR 自动生成报告。
 
