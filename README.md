@@ -332,7 +332,8 @@ gh-repo-visualize/
 │   ├── cmd/                  # Command handlers
 │   ├── flags/                # CLI flags
 │   └── errors/               # Error handling
-├── .github/workflows/        # CI/CD
+├── .cnb.yml                  # CNB 唯一检查流水线（vet / test / build）
+├── .github/workflows/        # 仅保留 release.yml：tag 触发 GoReleaser GitHub Release
 ├── go.mod
 ├── Makefile
 └── README.md

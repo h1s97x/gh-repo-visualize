@@ -73,7 +73,8 @@ gh-repo-visualize/
 │   ├── cmd/                  # Command handlers
 │   ├── flags/                # CLI flags
 │   └── errors/               # Error handling
-└── .github/workflows/        # CI/CD
+├── .cnb.yml                  # CNB 唯一检查流水线（vet / test / build）
+└── .github/workflows/        # 仅保留 release.yml：tag 触发 GoReleaser GitHub Release
 ```
 
 ## Coding Standards
@@ -126,7 +127,7 @@ go test -v ./internal/git
 
 ## Release Process
 
-Releases are automated via GitHub Actions:
+Releases are automated via GitHub Actions (tag-only `release.yml`; CI checks run on CNB):
 
 1. Create a new tag: `git tag v1.0.0`
 2. Push the tag: `git push origin v1.0.0`
