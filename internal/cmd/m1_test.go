@@ -121,16 +121,27 @@ func TestCheckCommits(t *testing.T) {
 
 func TestFormatCheckResult(t *testing.T) {
 	result := checkCommits(checkSampleCommits())
-	text := formatCheckResult(result, "ascii")
+	text, err := formatCheckResult(result, "text")
+	if err != nil {
+		t.Fatalf("formatCheckResult(text): %v", err)
+	}
 	if !strings.Contains(text, "1 of 4") || !strings.Contains(text, "random message") {
 		t.Errorf("text result = %q", text)
 	}
-	if !strings.Contains(formatCheckResult(checkCommits(nil), "ascii"), "All 0") {
+	empty, err := formatCheckResult(checkCommits(nil), "text")
+	if err != nil {
+		t.Fatalf("formatCheckResult(empty): %v", err)
+	}
+	if !strings.Contains(empty, "All 0") {
 		t.Error("empty result should still report success")
 	}
 
+	rawJSON, err := formatCheckResult(result, "json")
+	if err != nil {
+		t.Fatalf("formatCheckResult(json): %v", err)
+	}
 	var doc map[string]any
-	if err := json.Unmarshal([]byte(formatCheckResult(result, "json")), &doc); err != nil {
+	if err := json.Unmarshal([]byte(rawJSON), &doc); err != nil {
 		t.Fatalf("check JSON is invalid: %v", err)
 	}
 	if doc["schema_version"] != "1" || doc["passed"] != false || doc["checked"].(float64) != 4 {

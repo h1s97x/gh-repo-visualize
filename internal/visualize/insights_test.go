@@ -39,8 +39,12 @@ func TestRenderInsightsInAllFormats(t *testing.T) {
 	r := NewStatsRendererWithColor(false)
 	stats := insightsSample()
 
+	rawJSON, err := r.RenderJSON(stats)
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
 	var doc map[string]any
-	if err := json.Unmarshal([]byte(r.RenderJSON(stats)), &doc); err != nil {
+	if err := json.Unmarshal([]byte(rawJSON), &doc); err != nil {
 		t.Fatalf("stats JSON invalid: %v", err)
 	}
 	insights := doc["insights"].(map[string]any)
@@ -50,7 +54,11 @@ func TestRenderInsightsInAllFormats(t *testing.T) {
 		}
 	}
 
-	rows, err := csv.NewReader(strings.NewReader(r.RenderCSV(stats))).ReadAll()
+	rawCSV, err := r.RenderCSV(stats)
+	if err != nil {
+		t.Fatalf("RenderCSV: %v", err)
+	}
+	rows, err := csv.NewReader(strings.NewReader(rawCSV)).ReadAll()
 	if err != nil {
 		t.Fatalf("stats CSV invalid: %v", err)
 	}
@@ -69,7 +77,11 @@ func TestRenderInsightsInAllFormats(t *testing.T) {
 	if !strings.Contains(r.RenderMarkdown(stats), "## Repository Insights") {
 		t.Error("Markdown missing insights section")
 	}
-	if !strings.Contains(r.RenderHTML(stats), "Bus Factor") {
+	html, err := r.RenderHTML(stats)
+	if err != nil {
+		t.Fatalf("RenderHTML: %v", err)
+	}
+	if !strings.Contains(html, "Bus Factor") {
 		t.Error("HTML missing insights cards")
 	}
 }

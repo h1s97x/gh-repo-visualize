@@ -1,0 +1,35 @@
+main:
+  push:
+    - name: go-ci
+      docker:
+        image: golang:1.22
+      stages:
+        - name: vet
+          script: |
+            export GOPROXY=https://goproxy.cn,direct
+            go vet ./...
+        - name: test
+          script: |
+            export GOPROXY=https://goproxy.cn,direct
+            go test ./...
+        - name: build
+          script: |
+            export GOPROXY=https://goproxy.cn,direct
+            go build ./cmd/gh-repo-visualize
+  pull_request:
+    - name: go-ci
+      docker:
+        image: golang:1.22
+      stages:
+        - name: vet
+          script: |
+            export GOPROXY=https://goproxy.cn,direct
+            go vet ./...
+        - name: test
+          script: |
+            export GOPROXY=https://goproxy.cn,direct
+            go test ./...
+        - name: build
+          script: |
+            export GOPROXY=https://goproxy.cn,direct
+            go build ./cmd/gh-repo-visualize

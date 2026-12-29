@@ -55,17 +55,31 @@ func (g *Graph) AddEdge(from, to, edgeType string, column int) {
 	})
 }
 
-// TruncateMessage truncates a commit message by runes, not bytes.
-func TruncateMessage(msg string, maxLen int) string {
+// TruncateMessage truncates a commit message to a terminal display width
+// (wide CJK runes count as two columns) rather than counting runes or bytes.
+func TruncateMessage(msg string, maxWidth int) string {
 	msg = strings.ReplaceAll(msg, "\n", " ")
-	runes := []rune(strings.TrimSpace(msg))
-	if maxLen <= 0 || len(runes) <= maxLen {
-		return string(runes)
+	msg = strings.TrimSpace(msg)
+	if maxWidth <= 0 || widthCondition.StringWidth(msg) <= maxWidth {
+		return msg
 	}
-	if maxLen <= 3 {
-		return string(runes[:maxLen])
+	suffix := ""
+	budget := maxWidth
+	if maxWidth > 3 {
+		suffix = "..."
+		budget = maxWidth - 3
 	}
-	return string(runes[:maxLen-3]) + "..."
+	var b strings.Builder
+	used := 0
+	for _, r := range msg {
+		w := runeWidth(r)
+		if used+w > budget {
+			break
+		}
+		b.WriteRune(r)
+		used += w
+	}
+	return b.String() + suffix
 }
 
 // FormatDate formats a commit date

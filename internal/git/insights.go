@@ -22,7 +22,7 @@ func (c *Client) GetStaleBranches(days int, now time.Time) ([]models.StaleBranch
 
 	output, err := c.runGit(
 		"for-each-ref",
-		"--format=%(refname:short)%00%(committerdate:unix)",
+		"--format=%(refname:short)%00%(committerdate:unix)%00%(symref)",
 		"refs/heads/", "refs/remotes/",
 	)
 	if err != nil {
@@ -37,6 +37,12 @@ func (c *Client) GetStaleBranches(days int, now time.Time) ([]models.StaleBranch
 		}
 		parts := strings.Split(line, "\x00")
 		if len(parts) < 2 || parts[1] == "" {
+			continue
+		}
+		if len(parts) > 2 && parts[2] != "" {
+			continue // skip symbolic refs such as origin/HEAD
+		}
+		if strings.HasSuffix(parts[0], "/HEAD") {
 			continue
 		}
 		timestamp, err := strconv.ParseInt(parts[1], 10, 64)

@@ -22,11 +22,11 @@ func (r *StatsRenderer) RenderInsights(stats *models.Stats) string {
 
 	var sb strings.Builder
 	sb.WriteString("\n" + r.border(width, "╭", "─", "╮") + "\n")
-	title := centered("Repository Insights", width-2)
+	title := centered("Repository Insights", width-3)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	fmt.Fprintf(&sb, "│ %s │\n", padTo(title, 76))
+	sb.WriteString(tableRow(title, width) + "\n")
 	sb.WriteString(r.border(width, "├", "─", "┤") + "\n")
 
 	rows := []insightRow{
@@ -49,7 +49,7 @@ func (r *StatsRenderer) RenderInsights(stats *models.Stats) string {
 	for _, row := range rows {
 		label := r.colors.Meta.Render(row.label)
 		value := r.colors.Feat.Render(row.value)
-		line := fmt.Sprintf("%-28s %s", label, value)
+		line := padTo(label, 28) + " " + value
 		sb.WriteString(tableRow(line, width) + "\n")
 	}
 	sb.WriteString(r.border(width, "╰", "─", "╯"))

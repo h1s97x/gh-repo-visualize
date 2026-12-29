@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"strings"
 
@@ -13,6 +14,22 @@ import (
 // SchemaVersion is the version of the machine-readable output contract.
 // Fields may be added, but never removed or renamed, within a major version.
 const SchemaVersion = "1"
+
+// widthCondition fixes character widths for layout calculations: CJK
+// ideographs stay two columns wide, while East Asian ambiguous characters
+// (box-drawing borders, arrows, punctuation) count as one column so table
+// grids line up consistently regardless of the host locale. Using
+// runewidth's global default would count box borders as two columns on CJK
+// systems and make measured widths disagree with the rendered grid.
+var widthCondition = &runewidth.Condition{EastAsianWidth: false}
+
+func runeWidth(r rune) int {
+	w := widthCondition.RuneWidth(r)
+	if w < 0 {
+		return 0
+	}
+	return w
+}
 
 type commitRecord struct {
 	Hash      string   `json:"hash"`
@@ -44,38 +61,43 @@ type branchDocument struct {
 }
 
 // marshalJSON produces stable, correctly escaped JSON.
-func marshalJSON(v any) string {
+func marshalJSON(v any) (string, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(v); err != nil {
-		return "{}\n"
+		return "", fmt.Errorf("marshal JSON: %w", err)
 	}
-	return buf.String()
+	return buf.String(), nil
 }
 
 // MarshalJSON exposes the shared, stable serializer to other packages.
-func MarshalJSON(v any) string { return marshalJSON(v) }
+func MarshalJSON(v any) (string, error) { return marshalJSON(v) }
 
 // writeCSV produces RFC 4180 compliant CSV using the standard library.
-func writeCSV(rows [][]string) string {
+func writeCSV(rows [][]string) (string, error) {
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
 	for _, row := range rows {
-		_ = w.Write(row)
+		if err := w.Write(row); err != nil {
+			return "", fmt.Errorf("write CSV row: %w", err)
+		}
 	}
 	w.Flush()
-	return buf.String()
+	if err := w.Error(); err != nil {
+		return "", fmt.Errorf("flush CSV: %w", err)
+	}
+	return buf.String(), nil
 }
 
 // renderHTMLTemplate executes an auto-escaping HTML template.
-func renderHTMLTemplate(t *template.Template, data any) string {
+func renderHTMLTemplate(t *template.Template, data any) (string, error) {
 	var buf bytes.Buffer
 	if err := t.Execute(&buf, data); err != nil {
-		return ""
+		return "", fmt.Errorf("render HTML template: %w", err)
 	}
-	return buf.String()
+	return buf.String(), nil
 }
 
 // shortHash returns at most seven runes without panicking on short values.
@@ -96,29 +118,90 @@ func escapeMarkdown(s string) string {
 	return s
 }
 
-// truncate shortens a string by runes, not bytes.
-func truncate(s string, maxLen int) string {
+// truncate shortens a string to a terminal display width, preserving ANSI
+// escape sequences. Wide (CJK) runes count as two columns and are never split.
+func truncate(s string, maxWidth int) string {
 	s = strings.TrimSpace(s)
-	runes := []rune(s)
-	if maxLen <= 0 || len(runes) <= maxLen {
+	if maxWidth <= 0 {
 		return s
 	}
-	if maxLen <= 3 {
-		return string(runes[:maxLen])
+	return truncateANSI(s, maxWidth)
+}
+
+// truncateANSI truncates s to at most maxWidth display columns. When space
+// permits it appends "...". ANSI SGR sequences are copied and a reset is
+// emitted if truncation cut through styled text.
+func truncateANSI(s string, maxWidth int) string {
+	if maxWidth <= 0 || displayWidth(s) <= maxWidth {
+		return s
 	}
-	return string(runes[:maxLen-3]) + "..."
+
+	suffix := ""
+	budget := maxWidth
+	if maxWidth > 3 {
+		suffix = "..."
+		budget = maxWidth - 3
+	}
+
+	runes := []rune(s)
+	var b strings.Builder
+	used := 0
+	hadANSI := false
+	stopped := false
+	for i := 0; i < len(runes); {
+		if runes[i] == '\x1b' {
+			n := ansiSeqLen(runes[i:])
+			if n <= 0 {
+				n = 1
+			}
+			if !stopped {
+				b.WriteString(string(runes[i : i+n]))
+				hadANSI = true
+			}
+			i += n
+			continue
+		}
+		if stopped {
+			i++
+			continue
+		}
+		r := runes[i]
+		w := runeWidth(r)
+		if used+w > budget {
+			stopped = true
+			i++
+			continue
+		}
+		b.WriteRune(r)
+		used += w
+		i++
+	}
+	if stopped && hadANSI {
+		b.WriteString("\x1b[0m")
+	}
+	b.WriteString(suffix)
+	return b.String()
 }
 
 func displayWidth(s string) int {
-	return runewidth.StringWidth(stripANSI(s))
+	return widthCondition.StringWidth(stripANSI(s))
 }
 
+// padRight pads or clips a string to width-1 display columns. Keeping the
+// historical width-1 convention lets tableRow add borders without overflow.
 func padRight(s string, width int) string {
-	visible := displayWidth(s)
-	if visible >= width-1 {
-		return s
+	target := width - 1
+	if target <= 0 {
+		return ""
 	}
-	return s + strings.Repeat(" ", width-1-visible)
+	if displayWidth(s) > target {
+		s = truncateANSI(s, target)
+	}
+	visible := displayWidth(s)
+	if visible < target {
+		s += strings.Repeat(" ", target-visible)
+	}
+	return s
 }
 
 // padTo pads a string to a fixed display width, ignoring ANSI codes.
@@ -148,22 +231,40 @@ func centered(s string, width int) string {
 	return strings.Repeat(" ", pad) + s + strings.Repeat(" ", right)
 }
 
+// ansiSeqLen returns the length in runes of the ANSI escape sequence starting
+// at r[0], or 0 if r does not start a recognised sequence.
+func ansiSeqLen(r []rune) int {
+	if len(r) == 0 || r[0] != '\x1b' {
+		return 0
+	}
+	if len(r) == 1 {
+		return 1
+	}
+	if r[1] == '[' {
+		for i := 2; i < len(r); i++ {
+			if r[i] >= 0x40 && r[i] <= 0x7e {
+				return i + 1
+			}
+		}
+		return len(r)
+	}
+	return 2
+}
+
 // stripANSI removes ANSI escape codes from a string.
 func stripANSI(s string) string {
+	runes := []rune(s)
 	var result strings.Builder
-	inANSI := false
-	for _, r := range s {
-		if r == '\x1b' {
-			inANSI = true
-			continue
+	for i := 0; i < len(runes); {
+		if runes[i] == '\x1b' {
+			n := ansiSeqLen(runes[i:])
+			if n > 0 {
+				i += n
+				continue
+			}
 		}
-		if inANSI && r == 'm' {
-			inANSI = false
-			continue
-		}
-		if !inANSI {
-			result.WriteRune(r)
-		}
+		result.WriteRune(runes[i])
+		i++
 	}
 	return result.String()
 }

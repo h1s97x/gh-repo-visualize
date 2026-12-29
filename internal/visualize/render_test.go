@@ -60,17 +60,37 @@ func sampleBranchGraph() *models.BranchGraph {
 	}
 }
 
+func mustRender(t *testing.T, name, out string, err error) string {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return out
+}
+
 func TestGraphRendererAllFormats(t *testing.T) {
 	r := NewGraphRenderer(RenderOptions{Color: false})
 	commits := sampleCommits()
 
+	jsonOut, err := r.RenderJSON(commits)
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
+	csvOut, err := r.RenderCSV(commits)
+	if err != nil {
+		t.Fatalf("RenderCSV: %v", err)
+	}
+	htmlOut, err := r.RenderHTML(commits)
+	if err != nil {
+		t.Fatalf("RenderHTML: %v", err)
+	}
 	outputs := map[string]string{
 		"ascii":    r.Render(commits),
 		"compact":  r.RenderCompact(commits),
-		"json":     r.RenderJSON(commits),
-		"csv":      r.RenderCSV(commits),
+		"json":     jsonOut,
+		"csv":      csvOut,
 		"markdown": r.RenderMarkdown(commits),
-		"html":     r.RenderHTML(commits),
+		"html":     htmlOut,
 	}
 	for name, got := range outputs {
 		if got == "" {
@@ -127,14 +147,22 @@ func TestGraphRendererEmpty(t *testing.T) {
 		t.Errorf("RenderCompact(nil) = %q", got)
 	}
 	var doc map[string]any
-	if err := json.Unmarshal([]byte(r.RenderJSON(nil)), &doc); err != nil {
+	raw, err := r.RenderJSON(nil)
+	if err != nil {
+		t.Fatalf("RenderJSON(empty): %v", err)
+	}
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
 		t.Fatalf("empty RenderJSON is invalid: %v", err)
 	}
 	if len(doc["commits"].([]any)) != 0 {
 		t.Error("empty RenderJSON should contain an empty commits array")
 	}
-	if got := r.RenderHTML(nil); !strings.Contains(got, "0") {
-		t.Errorf("empty HTML = %q", got)
+	htmlOut, err := r.RenderHTML(nil)
+	if err != nil {
+		t.Fatalf("RenderHTML(empty): %v", err)
+	}
+	if !strings.Contains(htmlOut, "0") {
+		t.Errorf("empty HTML = %q", htmlOut)
 	}
 }
 
@@ -143,14 +171,26 @@ func TestStatsRendererAllFormats(t *testing.T) {
 	enabled := NewStatsRenderer()
 	stats := sampleStats()
 
+	jsonOut, err := disabled.RenderJSON(stats)
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
+	csvOut, err := disabled.RenderCSV(stats)
+	if err != nil {
+		t.Fatalf("RenderCSV: %v", err)
+	}
+	htmlOut, err := disabled.RenderHTML(stats)
+	if err != nil {
+		t.Fatalf("RenderHTML: %v", err)
+	}
 	outputs := map[string]string{
 		"ascii":     disabled.Render(stats),
 		"by_author": disabled.RenderByAuthor(stats),
 		"by_day":    disabled.RenderByDay(stats),
-		"json":      disabled.RenderJSON(stats),
-		"csv":       disabled.RenderCSV(stats),
+		"json":      jsonOut,
+		"csv":       csvOut,
 		"markdown":  disabled.RenderMarkdown(stats),
-		"html":      disabled.RenderHTML(stats),
+		"html":      htmlOut,
 		"colored":   enabled.Render(stats),
 	}
 	for name, got := range outputs {
@@ -192,14 +232,27 @@ func TestStatsRendererAllFormats(t *testing.T) {
 func TestStatsRendererEmpty(t *testing.T) {
 	r := NewStatsRendererWithColor(false)
 	stats := models.NewStats()
-	for name, got := range map[string]string{
+	jsonOut, err := r.RenderJSON(stats)
+	if err != nil {
+		t.Fatalf("RenderJSON(empty): %v", err)
+	}
+	csvOut, err := r.RenderCSV(stats)
+	if err != nil {
+		t.Fatalf("RenderCSV(empty): %v", err)
+	}
+	htmlOut, err := r.RenderHTML(stats)
+	if err != nil {
+		t.Fatalf("RenderHTML(empty): %v", err)
+	}
+	outputs := map[string]string{
 		"ascii":    r.Render(stats),
 		"by_day":   r.RenderByDay(stats),
-		"json":     r.RenderJSON(stats),
-		"csv":      r.RenderCSV(stats),
+		"json":     jsonOut,
+		"csv":      csvOut,
 		"markdown": r.RenderMarkdown(stats),
-		"html":     r.RenderHTML(stats),
-	} {
+		"html":     htmlOut,
+	}
+	for name, got := range outputs {
 		if got == "" {
 			t.Errorf("%s output is empty", name)
 		}
@@ -213,10 +266,14 @@ func TestBranchRendererAllFormats(t *testing.T) {
 	r := NewBranchGraphRenderer(RenderOptions{Color: false})
 	graph := sampleBranchGraph()
 
+	jsonOut, err := r.RenderJSON(graph)
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
 	outputs := map[string]string{
 		"ascii": r.Render(graph),
 		"tree":  r.RenderASCII(graph),
-		"json":  r.RenderJSON(graph),
+		"json":  jsonOut,
 	}
 	for name, got := range outputs {
 		if got == "" {
@@ -285,7 +342,7 @@ func TestColorSchemeCommitStylesAndBars(t *testing.T) {
 }
 
 func TestSerializationHelpers(t *testing.T) {
-	if got := truncate("中文测试字符串", 5); got != "中文..." {
+	if got := truncate("中文测试字符串", 5); got != "中..." {
 		t.Errorf("truncate = %q", got)
 	}
 	if got := truncate("abcdef", 0); got != "abcdef" {
@@ -311,6 +368,12 @@ func TestSerializationHelpers(t *testing.T) {
 	}
 	if got := padRight("a", 10); displayWidth(got) != 9 {
 		t.Errorf("padRight width = %d", displayWidth(got))
+	}
+	if got := padRight("中文中文中文", 10); displayWidth(got) != 9 || got != "中文中..." {
+		t.Errorf("padRight should clip to width-1: %q (width %d)", got, displayWidth(got))
+	}
+	if got := padRight("\x1b[31m中文中文中文\x1b[0m", 10); displayWidth(got) != 9 {
+		t.Errorf("padRight ANSI width = %d (%q)", displayWidth(got), got)
 	}
 	if got := padTo("中文", 10); displayWidth(got) != 10 {
 		t.Errorf("padTo width = %d", displayWidth(got))

@@ -27,7 +27,11 @@ func requireFields(t *testing.T, doc map[string]any, fields ...string) {
 // These tests pin the schema v1 contract: fields may be added but never
 // removed or renamed without a major schema version bump.
 func TestCommitSchemaV1Fields(t *testing.T) {
-	doc := decodeSchemaObject(t, NewGraphRenderer(RenderOptions{}).RenderJSON(sampleCommits()))
+	raw, err := NewGraphRenderer(RenderOptions{}).RenderJSON(sampleCommits())
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
+	doc := decodeSchemaObject(t, raw)
 	if doc["schema_version"] != SchemaVersion {
 		t.Errorf("schema_version = %v", doc["schema_version"])
 	}
@@ -42,7 +46,11 @@ func TestCommitSchemaV1Fields(t *testing.T) {
 }
 
 func TestStatsSchemaV1Fields(t *testing.T) {
-	doc := decodeSchemaObject(t, NewStatsRenderer().RenderJSON(sampleStats()))
+	raw, err := NewStatsRenderer().RenderJSON(sampleStats())
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
+	doc := decodeSchemaObject(t, raw)
 	requireFields(t, doc,
 		"schema_version", "total_commits", "authors", "date_range", "by_author",
 		"by_date", "by_day_of_week", "by_hour", "avg_per_day",
@@ -52,7 +60,11 @@ func TestStatsSchemaV1Fields(t *testing.T) {
 }
 
 func TestBranchSchemaV1Fields(t *testing.T) {
-	doc := decodeSchemaObject(t, NewBranchGraphRenderer(RenderOptions{}).RenderJSON(sampleBranchGraph()))
+	raw, err := NewBranchGraphRenderer(RenderOptions{}).RenderJSON(sampleBranchGraph())
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
+	doc := decodeSchemaObject(t, raw)
 	requireFields(t, doc, "schema_version", "current_branch", "branches")
 	requireFields(t, doc["branches"].([]any)[0].(map[string]any),
 		"name", "is_current", "is_remote", "hash", "upstream")
@@ -68,7 +80,10 @@ func TestMarshalJSONIsExportableAndEscapesCorrectly(t *testing.T) {
 	type payload struct {
 		Text string `json:"text"`
 	}
-	raw := MarshalJSON(payload{Text: `C:\path <script> "q" 中文`})
+	raw, err := MarshalJSON(payload{Text: `C:\path <script> "q" 中文`})
+	if err != nil {
+		t.Fatalf("MarshalJSON: %v", err)
+	}
 	var got payload
 	if err := json.Unmarshal([]byte(raw), &got); err != nil {
 		t.Fatalf("MarshalJSON produced invalid JSON: %v", err)

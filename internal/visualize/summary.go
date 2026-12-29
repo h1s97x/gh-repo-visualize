@@ -119,11 +119,11 @@ func (r *StatsRenderer) RenderVerdict(stats *models.Stats) string {
 	width := 80
 	var sb strings.Builder
 	sb.WriteString(r.border(width, "╭", "─", "╮") + "\n")
-	title := centered("Verdict", width-2)
+	title := centered("Verdict", width-3)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	fmt.Fprintf(&sb, "│ %s │\n", padTo(title, 76))
+	sb.WriteString(tableRow(title, width) + "\n")
 	sb.WriteString(r.border(width, "├", "─", "┤") + "\n")
 
 	for _, line := range lines {

@@ -1,5 +1,7 @@
 package models
 
+import "strings"
+
 // Branch represents a git branch
 type Branch struct {
 	Name      string
@@ -15,10 +17,27 @@ type BranchGraph struct {
 	CurrentBranch string
 }
 
-// TruncateBranchName truncates branch name for display
-func TruncateBranchName(name string, maxLen int) string {
-	if len(name) <= maxLen {
+// TruncateBranchName truncates a branch name for display using terminal
+// display width, so wide (CJK) names are never cut mid-column.
+func TruncateBranchName(name string, maxWidth int) string {
+	if maxWidth <= 0 || widthCondition.StringWidth(name) <= maxWidth {
 		return name
 	}
-	return name[:maxLen-3] + "..."
+	suffix := ""
+	budget := maxWidth
+	if maxWidth > 3 {
+		suffix = "..."
+		budget = maxWidth - 3
+	}
+	var b strings.Builder
+	used := 0
+	for _, r := range name {
+		w := runeWidth(r)
+		if used+w > budget {
+			break
+		}
+		b.WriteRune(r)
+		used += w
+	}
+	return b.String() + suffix
 }

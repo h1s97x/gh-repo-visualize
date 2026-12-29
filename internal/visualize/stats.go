@@ -35,11 +35,11 @@ func (r *StatsRenderer) Render(stats *models.Stats) string {
 	width := 80
 
 	sb.WriteString(r.border(width, "╭", "─", "╮") + "\n")
-	title := centered("Commit Statistics", width-2)
+	title := centered("Commit Statistics", width-3)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	fmt.Fprintf(&sb, "│ %s │\n", padTo(title, 76))
+	sb.WriteString(tableRow(title, width) + "\n")
 	sb.WriteString(r.border(width, "├", "─", "┤") + "\n")
 
 	dateRange := "N/A"
@@ -63,8 +63,8 @@ func (r *StatsRenderer) Render(stats *models.Stats) string {
 	for _, row := range rows {
 		label := r.colors.Meta.Render(row.label)
 		value := r.colors.Feat.Render(row.value)
-		line := fmt.Sprintf("%-20s %s", label, value)
-		fmt.Fprintf(&sb, "│ %s │\n", padRight(line, width-2))
+		line := padTo(label, 20) + " " + value
+		sb.WriteString(tableRow(line, width) + "\n")
 	}
 
 	sb.WriteString(r.border(width, "╰", "─", "╯"))
@@ -88,11 +88,11 @@ func (r *StatsRenderer) RenderByAuthor(stats *models.Stats) string {
 	})
 
 	sb.WriteString("\n" + r.border(width, "╭", "─", "╮") + "\n")
-	title := centered("Commits by Author", width-2)
+	title := centered("Commits by Author", width-3)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	fmt.Fprintf(&sb, "│ %-76s │\n", title)
+	sb.WriteString(tableRow(title, width) + "\n")
 	sb.WriteString(r.border(width, "├", "─", "┤") + "\n")
 
 	for _, author := range sortedAuthors {
@@ -139,11 +139,11 @@ func (r *StatsRenderer) RenderByDay(stats *models.Stats) string {
 	}
 
 	sb.WriteString("\n" + r.border(width, "╭", "─", "╮") + "\n")
-	title := centered("Commits by Day (Last 14 Days)", width-2)
+	title := centered("Commits by Day (Last 14 Days)", width-3)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	fmt.Fprintf(&sb, "│ %-76s │\n", title)
+	sb.WriteString(tableRow(title, width) + "\n")
 	sb.WriteString(r.border(width, "├", "─", "┤") + "\n")
 
 	if maxDays == 0 {
@@ -172,15 +172,19 @@ type statsDocument struct {
 }
 
 // RenderJSON renders the full statistics model as a versioned JSON document.
-func (r *StatsRenderer) RenderJSON(stats *models.Stats) string {
-	return strings.TrimSuffix(marshalJSON(statsDocument{
+func (r *StatsRenderer) RenderJSON(stats *models.Stats) (string, error) {
+	raw, err := marshalJSON(statsDocument{
 		SchemaVersion: SchemaVersion,
 		Stats:         stats,
-	}), "\n")
+	})
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }
 
 // RenderCSV renders statistics as a single RFC 4180 table.
-func (r *StatsRenderer) RenderCSV(stats *models.Stats) string {
+func (r *StatsRenderer) RenderCSV(stats *models.Stats) (string, error) {
 	rows := [][]string{{"section", "key", "value"}}
 	rows = append(rows,
 		[]string{"summary", "total_commits", fmt.Sprintf("%d", stats.TotalCommits)},
@@ -237,7 +241,11 @@ func (r *StatsRenderer) RenderCSV(stats *models.Stats) string {
 			rows = append(rows, []string{"stale_branch", branch.Name, fmt.Sprintf("%d", branch.DaysStale)})
 		}
 	}
-	return strings.TrimSuffix(writeCSV(rows), "\n")
+	raw, err := writeCSV(rows)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }
 
 func sortedKeys(m map[string]int) []string {
@@ -360,7 +368,7 @@ type statsHTMLCard struct {
 }
 
 // RenderHTML renders statistics as an auto-escaped HTML page.
-func (r *StatsRenderer) RenderHTML(stats *models.Stats) string {
+func (r *StatsRenderer) RenderHTML(stats *models.Stats) (string, error) {
 	dateRange := "N/A"
 	if stats.DateRange != nil {
 		dateRange = fmt.Sprintf("%s to %s",
@@ -408,5 +416,9 @@ func (r *StatsRenderer) RenderHTML(stats *models.Stats) string {
 		Contributors: contributorBars(stats.Authors),
 		Authors:      stats.Authors,
 	}
-	return strings.TrimSuffix(renderHTMLTemplate(statsHTMLTemplate, data), "\n")
+	raw, err := renderHTMLTemplate(statsHTMLTemplate, data)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }

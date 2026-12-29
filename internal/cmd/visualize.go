@@ -12,12 +12,24 @@ import (
 
 // Visualize handles the default command
 func Visualize(c *cli.Context) error {
+	if err := rejectUnexpectedArgs(c); err != nil {
+		return err
+	}
 	limit := c.Int("limit")
 	if err := validateLimit(limit); err != nil {
 		return err
 	}
 	format := c.String("format")
-	if err := validateFormat(format, "ascii", "compact", "json", "csv", "markdown", "md", "html"); err != nil {
+	if c.Bool("check") {
+		// --check emits text by default, but only text and json are
+		// meaningful check formats; reject explicit -f ascii/csv/etc.
+		if !c.IsSet("format") {
+			format = "text"
+		}
+		if err := validateFormat(format, "text", "json"); err != nil {
+			return err
+		}
+	} else if err := validateFormat(format, "ascii", "compact", "json", "csv", "markdown", "md", "html"); err != nil {
 		return err
 	}
 
@@ -45,7 +57,7 @@ func Visualize(c *cli.Context) error {
 		return noData("No commits found matching the criteria")
 	}
 	if c.Bool("check") {
-		return runCheck(c, commits)
+		return runCheck(c, commits, format)
 	}
 	if c.Bool("graph") {
 		graphFormat := c.String("graph-format")
@@ -60,7 +72,11 @@ func Visualize(c *cli.Context) error {
 		var output string
 		switch graphFormat {
 		case "json":
-			output = dag.RenderJSON(commits)
+			var err error
+			output, err = dag.RenderJSON(commits)
+			if err != nil {
+				return NewCLIError(ExitGenericError, fmt.Errorf("render graph output: %w", err))
+			}
 		case "dot":
 			output = dag.RenderDOT(commits)
 		default:
@@ -76,19 +92,23 @@ func Visualize(c *cli.Context) error {
 	})
 
 	var output string
+	var renderErr error
 	switch format {
 	case "json":
-		output = renderer.RenderJSON(commits)
+		output, renderErr = renderer.RenderJSON(commits)
 	case "compact":
 		output = renderer.RenderCompact(commits)
 	case "csv":
-		output = renderer.RenderCSV(commits)
+		output, renderErr = renderer.RenderCSV(commits)
 	case "markdown", "md":
 		output = renderer.RenderMarkdown(commits)
 	case "html":
-		output = renderer.RenderHTML(commits)
+		output, renderErr = renderer.RenderHTML(commits)
 	default:
 		output = renderer.Render(commits)
+	}
+	if renderErr != nil {
+		return NewCLIError(ExitGenericError, fmt.Errorf("render output: %w", renderErr))
 	}
 	return writeOutput(c, output)
 }

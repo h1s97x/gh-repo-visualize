@@ -169,6 +169,7 @@ func TestGetBranchGraphDetectsLocalAndRemote(t *testing.T) {
 	dir, run := newTestRepo(t)
 	run("branch", "feature/x")
 	run("update-ref", "refs/remotes/origin/main", "HEAD")
+	run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
 
 	graph, err := NewClient(dir).GetBranchGraph(0)
 	if err != nil {
@@ -184,5 +185,8 @@ func TestGetBranchGraphDetectsLocalAndRemote(t *testing.T) {
 	}
 	if remote, ok := found["origin/main"]; !ok || !remote {
 		t.Errorf("remote branch origin/main classified as remote=%v, present=%v", remote, ok)
+	}
+	if _, ok := found["origin/HEAD"]; ok {
+		t.Error("symbolic ref origin/HEAD must be skipped")
 	}
 }

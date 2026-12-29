@@ -20,7 +20,7 @@ pinned by `internal/visualize/schema_test.go` and `internal/cmd/m1_test.go`.
 |------|---------|
 | 0 | Success |
 | 1 | Unclassified error |
-| 2 | Invalid arguments (unknown format, negative limit, invalid ref) |
+| 2 | Invalid arguments (unknown flag/subcommand, unknown format, negative limit, invalid ref, unsupported `--check` format) |
 | 3 | Not a Git repository |
 | 4 | Git command failed |
 | 5 | Successful query with no data |
@@ -71,6 +71,9 @@ pinned by `internal/visualize/schema_test.go` and `internal/cmd/m1_test.go`.
 
 ## `--check -f json`
 
+`--check` accepts `-f text` (the default when `--format` is omitted) and
+`-f json`. Any other explicit `--format` exits with code 2.
+
 | Field | Type | Notes |
 |-------|------|-------|
 | `schema_version` | string | `"1"` |
@@ -95,7 +98,8 @@ and follow the same "add only" rule.
 | `churn` | object | `added`, `deleted`, `files`; present only with `--churn` |
 | `stale_branches` | array | `name`, `last_commit`, `days_stale`; present with `--stale-days N` |
 
-`stats -f csv` adds `insight`, `week`, `churn` and `stale_branch` sections.
+`stats -f csv` emits `insight` and `week` sections when insights are present,
+`churn` with `--churn`, and `stale_branch` with `--stale-days N`.
 
 ## `--graph --graph-format json`
 
@@ -122,7 +126,9 @@ These are graph-data outputs, not additional `-f` display formats.
 - `visualize -f csv`: header `Hash,ShortHash,Author,Email,Date,Message,Parents`;
   parents are joined with `;`.
 - `stats -f csv`: a single `section,key,value` table; sections are `summary`,
-  `author`, `date`, `hour`, `day_of_week`.
+  `author`, `date`, `hour`, `day_of_week`, plus `insight` and `week` when
+  insights are present, `churn` with `--churn`, and `stale_branch` with
+  `--stale-days N`.
 - `branch` has no CSV format (use `tree` or `json`).
 
 ## HTML
@@ -131,9 +137,9 @@ Both `visualize` and `stats` render complete auto-escaped HTML documents.
 Commit subjects and tooltips, author names and values are escaped by
 `html/template`.
 
-HTML and Markdown reports additionally include a human-readable Verdict
-section. It is presentation only and not part of the machine-readable JSON/CSV
-contract.
+`stats` Markdown and HTML reports additionally include a human-readable
+Verdict section; `visualize` reports do not. The Verdict is presentation only
+and not part of the machine-readable JSON/CSV contract.
 
 ## Compatibility tests
 

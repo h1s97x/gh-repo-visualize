@@ -124,7 +124,7 @@ func (r *GraphRenderer) RenderCompact(commits []*models.Commit) string {
 }
 
 // RenderJSON renders commits as a versioned JSON document.
-func (r *GraphRenderer) RenderJSON(commits []*models.Commit) string {
+func (r *GraphRenderer) RenderJSON(commits []*models.Commit) (string, error) {
 	doc := commitDocument{
 		SchemaVersion: SchemaVersion,
 		Commits:       make([]commitRecord, 0, len(commits)),
@@ -140,11 +140,15 @@ func (r *GraphRenderer) RenderJSON(commits []*models.Commit) string {
 			Parents:   c.Parents,
 		})
 	}
-	return strings.TrimSuffix(marshalJSON(doc), "\n")
+	raw, err := marshalJSON(doc)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }
 
 // RenderCSV renders commits as RFC 4180 CSV.
-func (r *GraphRenderer) RenderCSV(commits []*models.Commit) string {
+func (r *GraphRenderer) RenderCSV(commits []*models.Commit) (string, error) {
 	rows := [][]string{{"Hash", "ShortHash", "Author", "Email", "Date", "Message", "Parents"}}
 	for _, c := range commits {
 		rows = append(rows, []string{
@@ -157,7 +161,11 @@ func (r *GraphRenderer) RenderCSV(commits []*models.Commit) string {
 			strings.Join(c.Parents, ";"),
 		})
 	}
-	return strings.TrimSuffix(writeCSV(rows), "\n")
+	raw, err := writeCSV(rows)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }
 
 // RenderMarkdown renders commits as a Markdown table.
@@ -223,7 +231,7 @@ tr:nth-child(even) { background-color: #fafafa; }
 `))
 
 // RenderHTML renders commits as an auto-escaped HTML page.
-func (r *GraphRenderer) RenderHTML(commits []*models.Commit) string {
+func (r *GraphRenderer) RenderHTML(commits []*models.Commit) (string, error) {
 	rows := make([]commitHTMLRow, 0, len(commits))
 	for _, c := range commits {
 		rows = append(rows, commitHTMLRow{
@@ -238,5 +246,9 @@ func (r *GraphRenderer) RenderHTML(commits []*models.Commit) string {
 		Total   int
 		Commits []commitHTMLRow
 	}{Total: len(commits), Commits: rows}
-	return strings.TrimSuffix(renderHTMLTemplate(commitHTMLTemplate, data), "\n")
+	raw, err := renderHTMLTemplate(commitHTMLTemplate, data)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }

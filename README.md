@@ -145,7 +145,7 @@ gh repo-visualize branch -f json
 | `--since` | | Show commits since this date | (none) |
 | `--until` | | Show commits until this date | (none) |
 | `--format` | `-f` | Output format: `ascii`, `compact`, `json`, `csv`, `markdown`, `html` | `ascii` |
-| `--check` | | Validate Conventional Commits (exit 7 on violations) | `false` |
+| `--check` | | Validate Conventional Commits (exit 7 on violations; `-f text` or `json`) | `false` |
 | `--graph` | | Render the commit DAG instead of a flat list | `false` |
 | `--graph-format` | | Graph output: `ascii`, `dot`, `json` | `ascii` |
 | `--output` | `-o` | Write output to a file | stdout |
@@ -261,6 +261,9 @@ gh repo-visualize --baseline origin/main -f markdown --output report.md
 gh repo-visualize --baseline origin/main --check -f json --output check.json
 ```
 
+`--check` prints text by default and accepts only `-f text` or `-f json`; any
+other explicit `--format` exits with code 2.
+
 A ready-to-copy workflow lives in [`examples/ci-report.yml`](examples/ci-report.yml);
 the same two commands work in a CNB pipeline job.
 
@@ -268,9 +271,10 @@ the same two commands work in a CNB pipeline job.
 
 `stats` starts with a **Verdict** block that turns the metrics into short
 conclusions — concentration risk, activity trend, stale branches, churn and
-long gaps. The same conclusions appear at the top of Markdown reports.
-`-f html` adds CSS-only weekly-activity and top-contributor charts plus a
-verdict panel, with no JavaScript or external assets.
+long gaps. The same conclusions appear at the top of `stats` Markdown and HTML
+reports (`visualize` reports have no verdict). `stats -f html` also adds
+CSS-only weekly-activity and top-contributor charts plus a verdict panel, with
+no JavaScript or external assets.
 
 ```bash
 gh repo-visualize stats --churn --stale-days 90 -f html --output report.html
@@ -336,12 +340,11 @@ gh-repo-visualize/
 
 ## Roadmap / Planned Features
 
-We're always looking to improve! Check out our planned features:
-
-- [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard
+No new features are currently planned; follow the issue tracker for ideas.
 
 Already delivered (see [CHANGELOG](CHANGELOG.md)):
 
+- [#8](https://github.com/h1s97x/gh-repo-visualize/issues/8) - Contributor leaderboard (delivered through the built-in top-contributor chart and author breakdown)
 - [#5](https://github.com/h1s97x/gh-repo-visualize/issues/5) - Branch overview command
 - [#6](https://github.com/h1s97x/gh-repo-visualize/issues/6) - Date range filtering (`--since` / `--until`)
 - [#7](https://github.com/h1s97x/gh-repo-visualize/issues/7) - Export to CSV, Markdown, HTML

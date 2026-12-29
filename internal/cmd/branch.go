@@ -12,6 +12,9 @@ import (
 
 // Branch handles the branch command
 func Branch(c *cli.Context) error {
+	if err := rejectUnexpectedArgs(c); err != nil {
+		return err
+	}
 	limit := c.Int("limit")
 	if err := validateLimit(limit); err != nil {
 		return err
@@ -42,13 +45,17 @@ func Branch(c *cli.Context) error {
 	})
 
 	var output string
+	var renderErr error
 	switch format {
 	case "json":
-		output = renderer.RenderJSON(graph)
+		output, renderErr = renderer.RenderJSON(graph)
 	case "tree":
 		output = renderer.RenderASCII(graph)
 	default:
 		output = renderer.Render(graph)
+	}
+	if renderErr != nil {
+		return NewCLIError(ExitGenericError, fmt.Errorf("render output: %w", renderErr))
 	}
 	return writeOutput(c, output)
 }

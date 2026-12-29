@@ -151,7 +151,7 @@ func (r *DAGRenderer) RenderDOT(commits []*models.Commit) string {
 }
 
 // RenderJSON renders graph nodes and edges as a versioned JSON document.
-func (r *DAGRenderer) RenderJSON(commits []*models.Commit) string {
+func (r *DAGRenderer) RenderJSON(commits []*models.Commit) (string, error) {
 	layout := r.layout(commits)
 	doc := DAGDocument{
 		SchemaVersion: SchemaVersion,
@@ -166,5 +166,9 @@ func (r *DAGRenderer) RenderJSON(commits []*models.Commit) string {
 			Column:    layout.columns[commit.Hash],
 		})
 	}
-	return strings.TrimSuffix(marshalJSON(doc), "\n")
+	raw, err := marshalJSON(doc)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }

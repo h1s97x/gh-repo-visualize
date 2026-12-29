@@ -3,7 +3,20 @@ package cmd
 import (
 	"fmt"
 	"strings"
+
+	"github.com/urfave/cli/v2"
 )
+
+// rejectUnexpectedArgs turns positional arguments (including unknown
+// subcommands) into a stable InvalidArgs exit code instead of silently ignoring
+// them. It must run before any repository access.
+func rejectUnexpectedArgs(c *cli.Context) error {
+	if c.NArg() > 0 {
+		return NewCLIError(ExitInvalidArgs,
+			fmt.Errorf("unexpected argument %q", c.Args().First()))
+	}
+	return nil
+}
 
 // parseRefs splits a comma-separated --refs value into revisions.
 func parseRefs(value string) []string {

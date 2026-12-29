@@ -32,11 +32,11 @@ func (r *BranchGraphRenderer) Render(graph *models.BranchGraph) string {
 	width := r.options.Width
 
 	sb.WriteString(r.border(width, "╭", "╮") + "\n")
-	title := centered("Branch Information", width-2)
+	title := centered("Branch Information", width-3)
 	if r.colors.Enabled {
 		title = r.colors.Header.Render(title)
 	}
-	fmt.Fprintf(&sb, "│ %s │\n", padTo(title, 76))
+	sb.WriteString(tableRow(title, width) + "\n")
 	sb.WriteString(r.border(width, "├", "┤") + "\n")
 
 	fmt.Fprintf(&sb, "│ Current Branch: %s │\n", padTo(truncate(graph.CurrentBranch, 60), 60))
@@ -127,7 +127,7 @@ func (r *BranchGraphRenderer) RenderASCII(graph *models.BranchGraph) string {
 }
 
 // RenderJSON renders branches as a versioned JSON document.
-func (r *BranchGraphRenderer) RenderJSON(graph *models.BranchGraph) string {
+func (r *BranchGraphRenderer) RenderJSON(graph *models.BranchGraph) (string, error) {
 	doc := branchDocument{
 		SchemaVersion: SchemaVersion,
 		CurrentBranch: graph.CurrentBranch,
@@ -142,5 +142,9 @@ func (r *BranchGraphRenderer) RenderJSON(graph *models.BranchGraph) string {
 			Upstream:  b.Upstream,
 		})
 	}
-	return strings.TrimSuffix(marshalJSON(doc), "\n")
+	raw, err := marshalJSON(doc)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(raw, "\n"), nil
 }

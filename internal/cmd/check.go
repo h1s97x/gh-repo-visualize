@@ -47,9 +47,13 @@ func checkCommits(commits []*models.Commit) checkResult {
 	return result
 }
 
-func formatCheckResult(result checkResult, format string) string {
+func formatCheckResult(result checkResult, format string) (string, error) {
 	if format == "json" {
-		return visualize.MarshalJSON(result)
+		raw, err := visualize.MarshalJSON(result)
+		if err != nil {
+			return "", fmt.Errorf("format check result: %w", err)
+		}
+		return raw, nil
 	}
 
 	var sb strings.Builder
@@ -62,14 +66,18 @@ func formatCheckResult(result checkResult, format string) string {
 			fmt.Fprintf(&sb, "  %s  %s\n", violation.Hash, violation.Message)
 		}
 	}
-	return strings.TrimSuffix(sb.String(), "\n")
+	return strings.TrimSuffix(sb.String(), "\n"), nil
 }
 
 // runCheck writes the check result and returns a failing exit code when any
 // commit message violates the convention.
-func runCheck(c *cli.Context, commits []*models.Commit) error {
+func runCheck(c *cli.Context, commits []*models.Commit, format string) error {
 	result := checkCommits(commits)
-	if err := writeOutput(c, formatCheckResult(result, c.String("format"))); err != nil {
+	output, err := formatCheckResult(result, format)
+	if err != nil {
+		return NewCLIError(ExitGenericError, err)
+	}
+	if err := writeOutput(c, output); err != nil {
 		return err
 	}
 	if !result.Passed {

@@ -27,7 +27,7 @@ func (c *Client) GetBranchGraph(limit int) (*models.BranchGraph, error) {
 
 	output, err := c.runGit(
 		"for-each-ref",
-		"--format=%(refname)%00%(refname:short)%00%(objectname)%00%(upstream:short)%00%(creatordate:unix)",
+		"--format=%(refname)%00%(refname:short)%00%(objectname)%00%(upstream:short)%00%(creatordate:unix)%00%(symref)",
 		"--sort=-creatordate", "refs/heads/", "refs/remotes/",
 	)
 	if err != nil {
@@ -58,6 +58,16 @@ func (c *Client) GetBranchGraph(limit int) (*models.BranchGraph, error) {
 		upstream := ""
 		if len(parts) > 3 {
 			upstream = parts[3]
+		}
+		symref := ""
+		if len(parts) > 5 {
+			symref = parts[5]
+		}
+		if symref != "" {
+			continue // skip symbolic refs such as refs/remotes/origin/HEAD
+		}
+		if strings.HasPrefix(refname, "refs/remotes/") && strings.HasSuffix(refname, "/HEAD") {
+			continue
 		}
 
 		if seenBranches[name] {

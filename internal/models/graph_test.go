@@ -1,10 +1,22 @@
 package models
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/mattn/go-runewidth"
+)
+
+func displayWidthForTest(s string) int { return runewidth.StringWidth(s) }
 
 func TestTruncateMessageUnicode(t *testing.T) {
-	if got := TruncateMessage("中文测试字符串", 6); got != "中文测..." {
+	if got := TruncateMessage("中文测试字符串", 6); got != "中..." {
 		t.Errorf("TruncateMessage = %q", got)
+	}
+	for width := 1; width <= 12; width++ {
+		got := TruncateMessage("中文测试字符串", width)
+		if w := displayWidthForTest(got); w > width {
+			t.Errorf("TruncateMessage(width=%d) display width = %d (%q)", width, w, got)
+		}
 	}
 	if got := TruncateMessage("abcdef", 3); got != "abc" {
 		t.Errorf("TruncateMessage(maxLen=3) = %q", got)

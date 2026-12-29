@@ -88,7 +88,11 @@ func TestDAGRenderASCII(t *testing.T) {
 
 func TestDAGRenderJSON(t *testing.T) {
 	var doc map[string]any
-	if err := json.Unmarshal([]byte(NewDAGRenderer(80).RenderJSON(dagCommits())), &doc); err != nil {
+	raw, err := NewDAGRenderer(80).RenderJSON(dagCommits())
+	if err != nil {
+		t.Fatalf("RenderJSON: %v", err)
+	}
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
 		t.Fatalf("DAG JSON is invalid: %v", err)
 	}
 	if doc["schema_version"] != SchemaVersion {
@@ -105,7 +109,11 @@ func TestDAGRenderJSON(t *testing.T) {
 	}
 
 	var empty map[string]any
-	if err := json.Unmarshal([]byte(NewDAGRenderer(0).RenderJSON(nil)), &empty); err != nil {
+	emptyRaw, err := NewDAGRenderer(0).RenderJSON(nil)
+	if err != nil {
+		t.Fatalf("RenderJSON(nil): %v", err)
+	}
+	if err := json.Unmarshal([]byte(emptyRaw), &empty); err != nil {
 		t.Fatalf("empty DAG JSON is invalid: %v", err)
 	}
 	if empty["nodes"] == nil || empty["edges"] == nil {

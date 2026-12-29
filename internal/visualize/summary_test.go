@@ -103,7 +103,10 @@ func TestVerdictAndChartsInReports(t *testing.T) {
 		t.Error("Markdown report missing verdict")
 	}
 
-	html := r.RenderHTML(stats)
+	html, err := r.RenderHTML(stats)
+	if err != nil {
+		t.Fatalf("RenderHTML: %v", err)
+	}
 	for _, marker := range []string{
 		"Commits by Week", "Top Contributors", "chart-bar", "width: 100%", "[RISK]",
 	} {

@@ -40,6 +40,31 @@ func TestGetStaleBranches(t *testing.T) {
 	}
 }
 
+func TestGetStaleBranchesSkipsSymbolicRemoteHead(t *testing.T) {
+	dir, run := newTestRepo(t)
+	run("update-ref", "refs/remotes/origin/main", "HEAD")
+	run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+	now := time.Now().AddDate(0, 0, 100)
+
+	branches, err := NewClient(dir).GetStaleBranches(30, now)
+	if err != nil {
+		t.Fatalf("GetStaleBranches: %v", err)
+	}
+	seen := map[string]int{}
+	for _, branch := range branches {
+		if branch.Name == "origin/HEAD" {
+			t.Error("symbolic ref origin/HEAD must not be reported as a stale branch")
+		}
+		seen[branch.Name]++
+	}
+	if seen["main"] != 1 || seen["origin/main"] != 1 {
+		t.Errorf("real branches should be counted once each: %v", seen)
+	}
+	if len(branches) != 2 {
+		t.Errorf("got %d stale branches, want 2 (main, origin/main): %+v", len(branches), branches)
+	}
+}
+
 func TestGetChurnEmptyCommits(t *testing.T) {
 	dir, _ := newTestRepo(t)
 	churn, err := NewClient(dir).GetChurn(nil)

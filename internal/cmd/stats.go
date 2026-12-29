@@ -15,6 +15,9 @@ import (
 
 // Stats handles the stats command
 func Stats(c *cli.Context) error {
+	if err := rejectUnexpectedArgs(c); err != nil {
+		return err
+	}
 	limit := c.Int("limit")
 	if err := validateLimit(limit); err != nil {
 		return err
@@ -75,15 +78,16 @@ func Stats(c *cli.Context) error {
 	renderer := visualize.NewStatsRendererWithColor(flags.ColorEnabled())
 
 	var output string
+	var renderErr error
 	switch format {
 	case "json":
-		output = renderer.RenderJSON(stats)
+		output, renderErr = renderer.RenderJSON(stats)
 	case "csv":
-		output = renderer.RenderCSV(stats)
+		output, renderErr = renderer.RenderCSV(stats)
 	case "markdown", "md":
 		output = renderer.RenderMarkdown(stats)
 	case "html":
-		output = renderer.RenderHTML(stats)
+		output, renderErr = renderer.RenderHTML(stats)
 	default:
 		parts := []string{}
 		if verdict := renderer.RenderVerdict(stats); verdict != "" {
@@ -97,6 +101,9 @@ func Stats(c *cli.Context) error {
 			parts = append(parts, renderer.RenderByDay(stats))
 		}
 		output = strings.Join(parts, "\n")
+	}
+	if renderErr != nil {
+		return NewCLIError(ExitGenericError, fmt.Errorf("render output: %w", renderErr))
 	}
 	return writeOutput(c, output)
 }
